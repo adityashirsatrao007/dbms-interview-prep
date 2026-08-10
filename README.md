@@ -167,7 +167,24 @@ LIMIT / OFFSET ...
 8. LIMIT / OFFSET        → paginate
 ```
 
-<img src="diagrams/sql-execution-order.svg" alt="SQL logical execution order pipeline" width="300">
+```mermaid
+flowchart TD
+    n0["1. FROM / JOIN"]
+    n1["2. WHERE"]
+    n2["3. GROUP BY"]
+    n3["4. HAVING"]
+    n4["5. SELECT"]
+    n5["6. DISTINCT"]
+    n6["7. ORDER BY"]
+    n7["8. LIMIT / OFFSET"]
+    n0 --> n1
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 --> n7
+```
 
 **Implications that interviewers probe:**
 - You can't use a `SELECT` alias in `WHERE` (evaluated earlier) but you CAN in `ORDER BY` and `HAVING`.
@@ -2744,7 +2761,20 @@ COMMIT;
 
 Every concurrency-control question ultimately hangs off ACID. Know the four properties coldly and what breaks them.
 
-<img src="diagrams/transaction-states.svg" alt="Transaction states and state machine" width="520">
+```mermaid
+flowchart TD
+    n0["Active"]
+    n1["Partially Committed"]
+    n2["Committed"]
+    n3["Failed"]
+    n4["Aborted"]
+    n0 --> n1
+    n0 --> n3
+    n1 --> n2
+    n1 --> n3
+    n3 --> n4
+    n4 --> n2
+```
 
 ## 1. What is a transaction?
 
@@ -2818,7 +2848,15 @@ Isolation levels trade these off (dedicated doc). The **serializable** level eli
 
 The most-asked DBMS theory topic: **serializability**. Nail the precedence graph and you're set.
 
-<img src="diagrams/precedence-graph.svg" alt="Precedence graph for conflict serializability" width="440">
+```mermaid
+flowchart TD
+    n0["T1"]
+    n1["T2"]
+    n2["T3"]
+    n0 -->|"T1->T2"| n1
+    n0 -->|"T1->T3"| n2
+    n1 -->|"T2->T3"| n2
+```
 
 ## 1. What is a schedule?
 
@@ -2928,7 +2966,12 @@ Enforces conflict-serializable schedules:
 
 **The statement to recite:** 2PL is a *sufficient* condition to guarantee conflict-serializability. (The lock order forces every pair of conflicting operations to follow one linearizable order → precedence graph acyclic.)
 
-<img src="diagrams/2pl-phases.svg" alt="Two-phase locking: growing and shrinking phases" width="500">
+```mermaid
+flowchart TD
+    n0["GROWING PHASE"]
+    n1["SHRINKING PHASE"]
+    n0 -->|"lock point"| n1
+```
 
 ## 3. 2PL variants
 
@@ -2956,7 +2999,19 @@ Handling strategies:
 
 Deadlock detection requires a cycle detector + a victim selection policy (abort txn that consumed least work / youngest).
 
-<img src="diagrams/deadlock-cycle.svg" alt="Deadlock cycle in a waits-for graph" width="440">
+```mermaid
+flowchart TD
+    n0["T1"]
+    n1["T2"]
+    n2["holds A
+wants B"]
+    n3["holds B
+wants A"]
+    n0 -->|"wants"| n1
+    n0 -->|"holds"| n2
+    n2 -->|"wants"| n3
+    n3 -->|"holds"| n1
+```
 
 ## 5. Timestamp Ordering (TO)
 
@@ -3373,7 +3428,18 @@ Most queries touch a small hot subset → index is tiny → hot path fast. Postg
 
 The tree that changed databases. Nail: why B+ over B, why high fan-out, and how it compares to LSM for write-heavy systems.
 
-<img src="diagrams/bplus-tree.svg" alt="B+ tree structure: internal nodes route, leaves chain" width="500">
+```mermaid
+flowchart TD
+    n0["| 10 | 20 |"]
+    n1["leaf 1-9"]
+    n2["leaf 11-19"]
+    n3["leaf 21-29"]
+    n0 --> n1
+    n0 --> n2
+    n0 --> n3
+    n1 -->|"next"| n2
+    n2 -->|"next"| n3
+```
 
 ## 1. B-tree vs B+ tree — the canonical differences
 
@@ -3779,7 +3845,15 @@ The most-misquoted theorem in interviews. Core precision wins you the round.
 
 **CAP:** In a distributed system, when a **network partition** occurs, you must choose between **C (consistency)** and **A (availability)** — you cannot have both during the partition; **P (partition tolerance)** is not optional in real distributed systems.
 
-<img src="diagrams/cap-theorem.svg" alt="CAP theorem triangle" width="360">
+```mermaid
+flowchart TD
+    n0["C"]
+    n1["A"]
+    n2["P"]
+    n0 -->|"CP"| n1
+    n0 --> n2
+    n1 -->|"AP"| n2
+```
 
 ```mermaid
 flowchart TD
@@ -3881,7 +3955,16 @@ flowchart LR
     Router --> S3["shard 3 (users 20000+)"]
 ```
 
-<img src="diagrams/replication-sharding.svg" alt="Replication and sharding topologies" width="480">
+```mermaid
+flowchart TD
+    n0["PRIMARY"]
+    n1["REPLICA 1"]
+    n2["REPLICA 2"]
+    n3["REPLICA 3"]
+    n0 -->|"sync ack"| n1
+    n0 -->|"sync ack"| n2
+    n0 -->|"async fallback"| n3
+```
 
 **The critical interview mantra: choose the shard key so your hottest queries are single-shard.**
 
