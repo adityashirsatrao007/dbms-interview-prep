@@ -1,42 +1,131 @@
 # Database Management Systems — Complete Interview Prep
 
+**Copyright (c) 2026 Aditya Shirsatrao.** This guide is for personal study only. Redistribution, republishing, or commercial use is not permitted.
+
 <p align="center">
   <img src="https://img.shields.io/badge/DBMS-Interview%20Prep-blue?style=for-the-badge" alt="DBMS Interview Prep"/>
-  <img src="https://img.shields.io/badge/SQL%20Verified-PostgreSQL-orange?style=for-the-badge" alt="Verified against PostgreSQL"/>
-  <img src="https://img.shields.io/badge/topics-65%20files-inline-green?style=for-the-badge" alt="65 files, fully inline"/>
+  <img src="https://img.shields.io/badge/SQL%20Verified-PostgreSQL%2018-orange?style=for-the-badge" alt="Verified against PostgreSQL 18"/>
+  <img src="https://img.shields.io/badge/topics-44%20inline-green?style=for-the-badge" alt="44 topics, fully inline"/>
 </p>
 
-This README is the **complete, self-contained course** — every doc and every SQL script is inlined below, in study order. No link-hopping.
+A comprehensive, complete guide to **database management systems** for interviews at MNCs and FAANG companies — the complete study vault. From **bare-metal storage to distributed SQL**, every answer explained with reasoning, tables, diagrams, and PostgreSQL-verified outputs.
 
-> Every SQL script was executed against PostgreSQL 18 and the expected output is embedded in the comments. Editable Excalidraw diagrams live in `diagrams/` (open in [excalidraw.com](https://excalidraw.com)); Mermaid diagrams are inline and render natively on GitHub.
+_Based on the gaps every DBMS candidate hits: pure theory with no terminal, and pure SQL with no theory. Everything below is inline — one document, in study order, with the verified scripts at the end._
 
-```mermaid
-flowchart LR
-    A["01 SQL"] --> B["02 Relational Model"]
-    B --> C["03 Database Design"]
-    C --> D["04 Transactions and Concurrency"]
-    D --> E["05 Storage and Indexing"]
-    E --> F["06 NoSQL and Distributed"]
-    F --> G["07 Practice and Revision"]
-    G --> H["08 Engine-Specific"]
-    G --> I["09 OLAP and Warehousing"]
-    G --> J["10 Database Security"]
-    H --> K["11 Architecture, Ops, Pipelines"]
-    I --> K
-    J --> K
-    A -.- S["sql scripts inline below"]
-```
+# Table of contents
 
+- **Getting Started**
+
+  - [What is a Database Management System?](#what-is-a-database-management-system)
+- **Chapter I · SQL Fundamentals**
+
+  - [SQL Basics](#sql-basics)
+  - [SQL Joins — The Complete Guide](#sql-joins-the-complete-guide)
+  - [Subqueries, CTEs, and Set Operations](#subqueries-ctes-and-set-operations)
+  - [Window Functions — The Interview Favorite](#window-functions-the-interview-favorite)
+  - [DDL, DML, Constraints, Views, Indexes](#ddl-dml-constraints-views-indexes)
+  - [Advanced SQL Interview Patterns (LeetCode-style)](#advanced-sql-interview-patterns-leetcode-style)
+  - [SQL Edge Cases & Traps — the "gotcha" file](#sql-edge-cases-traps-the-gotcha-file)
+  - [PostgreSQL Advanced SQL — LATERAL, ARRAY/String_AGG, JSONB, Full-Text Search](#postgresql-advanced-sql-lateral-arraystring_agg-jsonb-full-text-search)
+  - [Stored Procedures, Functions, Triggers & PL/pgSQL](#stored-procedures-functions-triggers-plpgsql)
+- **Chapter II · Relational Model**
+
+  - [The Relational Model — Relations, Keys, Integrity](#the-relational-model-relations-keys-integrity)
+  - [Relational Algebra & Relational Calculus](#relational-algebra-relational-calculus)
+- **Chapter III · Database Design**
+
+  - [Functional Dependencies & Keys](#functional-dependencies-keys)
+  - [Normalization — 1NF to BCNF and beyond](#normalization-1nf-to-bcnf-and-beyond)
+  - [Decomposition — Lossless Join & Dependency Preservation](#decomposition-lossless-join-dependency-preservation)
+  - [ER Modeling & Schema Design](#er-modeling-schema-design)
+  - [Schema & Data Model Design — Interview Cases](#schema-data-model-design-interview-cases)
+- **Chapter IV · Transactions & Concurrency**
+
+  - [Transactions & ACID — The Foundation](#transactions-acid-the-foundation)
+  - [Schedules & Serializability — The Core Theory](#schedules-serializability-the-core-theory)
+  - [Concurrency Control — Locking, 2PL, Timestamp Ordering, MVCC](#concurrency-control-locking-2pl-timestamp-ordering-mvcc)
+  - [Isolation Levels — the Full Matrix](#isolation-levels-the-full-matrix)
+  - [Crash Recovery — WAL, Logging, Checkpoints, ARIES](#crash-recovery-wal-logging-checkpoints-aries)
+- **Chapter V · Storage, Indexing & Query Optimization**
+
+  - [Storage Structures — file organization, pages, records](#storage-structures-file-organization-pages-records)
+  - [Indexing Deep-Dive — clustered, covering, and "why is it slow?"](#indexing-deep-dive-clustered-covering-and-why-is-it-slow)
+  - [B-Trees, B+ Trees, LSM Trees](#b-trees-b-trees-lsm-trees)
+  - [Hashing, Query Processing & Cost Models (+ EXPLAIN)](#hashing-query-processing-cost-models-explain)
+  - [EXPLAIN Walkthrough — real plans, read like an expert](#explain-walkthrough-real-plans-read-like-an-expert)
+- **Chapter VI · NoSQL & Distributed Systems**
+
+  - [NoSQL Overview — types, motivations, when to choose](#nosql-overview-types-motivations-when-to-choose)
+  - [CAP Theorem & Consistency Models (BASE, linearizability)](#cap-theorem-consistency-models-base-linearizability)
+  - [Distributed Databases — Sharding, Replication, 2PC, Sagas](#distributed-databases-sharding-replication-2pc-sagas)
+  - [NoSQL Deep-Dive — MongoDB, Redis, Cassandra, DynamoDB](#nosql-deep-dive-mongodb-redis-cassandra-dynamodb)
+  - [Replication & High Availability — streaming, logical, failover](#replication-high-availability-streaming-logical-failover)
+  - [Vector Databases & RAG — the modern storage layer](#vector-databases-rag-the-modern-storage-layer)
+- **Chapter VII · Practice & Revision**
+
+  - [Top Database Interview Questions — Master Q&A Bank](#top-database-interview-questions-master-qa-bank)
+  - [SQL Practice Set — 20 drills with verified answers](#sql-practice-set-20-drills-with-verified-answers)
+  - [Quick Revision Cheatsheet](#quick-revision-cheatsheet)
+  - [Rapid-Fire One-Liners (final polish)](#rapid-fire-one-liners-final-polish)
+  - [LeetCode-SQL Solved Bank — 14 named problems with verified outputs](#leetcode-sql-solved-bank-14-named-problems-with-verified-outputs)
+  - [Mock Interview — Simulated 45-Minute DB Round](#mock-interview-simulated-45-minute-db-round)
+- **Chapter VIII · Engine-Specific**
+
+  - [PostgreSQL vs MySQL — engine-specific interview answers](#postgresql-vs-mysql-engine-specific-interview-answers)
+- **Chapter IX · OLAP & Warehousing**
+
+  - [OLAP, Warehousing & Columnar Storage](#olap-warehousing-columnar-storage)
+- **Chapter X · Database Security**
+
+  - [Database Security — roles, privileges, SQL injection, backups](#database-security-roles-privileges-sql-injection-backups)
+- **Chapter XI · Architecture, Ops & Pipelines**
+
+  - [End-to-End Query Lifecycle](#end-to-end-query-lifecycle)
+  - [Database Day-2 Ops — Monitoring, Pooling, Migrations, Bloat, Stats](#database-day-2-ops-monitoring-pooling-migrations-bloat-stats)
+  - [App-Side Performance Debugging — From a Slow API to the Fix](#app-side-performance-debugging-from-a-slow-api-to-the-fix)
+  - [CDC & Data Pipelines — Change Data Capture in Practice](#cdc-data-pipelines-change-data-capture-in-practice)
+  - [Feature Store & ML-Ready Data Modeling](#feature-store-ml-ready-data-modeling)
+- **Appendix**
+
+  - [Companion SQL Scripts (all PostgreSQL-verified)](#companion-sql-scripts-all-postgresql-verified)
+  - [Research Notes & Link Library](#research-notes-link-library)
+
+# How to use this course (roadmap)
+
+This README is a complete, self-paced course — a personal study vault organized for interview prep. Recommended order:
+
+| Phase | What | Chapters | Outcome |
+|-------|------|----------|---------|
+| 1 | SQL mastery | Chapter I | Write any pattern from memory (joins, windows, CTEs, edge cases) |
+| 2 | Relational theory & design | Chapters II–III | Normalize by hand; model any schema; know your keys |
+| 3 | Transactions & concurrency | Chapter IV | Explain anomalies, isolation matrix, and fix a deadlock live |
+| 4 | Storage, indexing & optimization | Chapter V | Read EXPLAIN, choose an index, compute join cost |
+| 5 | NoSQL & distributed | Chapter VI | Pick a datastore; reason PACELC, sharding, replication |
+| 6 | Engine, OLAP, security, ops | Chapters VIII–XI | Answer vendor-specific, warehouse, security, and day-2 questions |
+| 7 | Practice & mock rounds | Chapter VII + Appendices | Walk in calm and structured |
+
+**Suggested pace:** 1–2 chapters/week; repeat Chapter VII twice — once reading, once reproducing on a whiteboard. See the Mock Interview Round at the end for a timed run and score yourself with the rubric.
+
+> Tip: always have a local PostgreSQL ready — the companion SQL scripts are the lab for Chapters I, IV, V and XI. Mermaid diagrams are inline; the Excalidraw versions live in the Diagram Index at the end.
 
 ---
 
-## 01 · SQL Fundamentals
+---
 
-### SQL Basics
+What is a Database Management System?
+
+A DBMS is software that *manages structured data* — storage, retrieval, concurrency, crash safety, security — behind a declarative language (SQL). Interviews filter for DB knowledge at every level: the SQL screen, the internals round, the data-modeling design question, and the "walk me through a slow query" debugging loop.
+
+This vault is the **complete, self-contained study course** — every topic, worked example, and verified SQL script is inlined below, in study order. No link-hopping.
+---
+
+SQL Basics
+
+# SQL Basics
 
 > Everything a DBMS interview expects from "SQL basics" — from SELECT syntax to the exact semantics every candidate is expected to nail.
 
-#### 1. Categories of SQL Commands
+## 1. Categories of SQL Commands
 
 | Category | Purpose | Commands | Example |
 |---|---|---|---|
@@ -47,11 +136,11 @@ flowchart LR
 
 > **Classic trap:** `TRUNCATE` is DDL (auto-commits, cannot be rolled back in MySQL, resets identity/AUTO_INCREMENT by default in many engines). `DELETE` is DML (row-by-row, fires triggers, can be rolled back).
 
-#### 2. SELECT Execution Order (vs. Writing Order)
+## 2. SELECT Execution Order (vs. Writing Order)
 
 Students memorize "FROM → WHERE → GROUP BY..." — interviewers love asking this.
 
-##### Written order
+### Written order
 ```
 SELECT   ...
 FROM     ...
@@ -62,7 +151,7 @@ ORDER BY ...
 LIMIT / OFFSET ...
 ```
 
-##### **Logical execution order**
+### **Logical execution order**
 ```
 1. FROM / JOIN           → build the working set (cross product, apply join conditions)
 2. WHERE                 → filter rows
@@ -79,7 +168,7 @@ LIMIT / OFFSET ...
 - `HAVING` can reference aggregate functions; `WHERE` cannot.
 - `WHERE` filters rows *before* grouping, so filter cheap things in `WHERE` to shrink the group set.
 
-#### 3. WHERE — operators
+## 3. WHERE — operators
 
 ```sql
 = , != , <>, >, <, >=, <=
@@ -92,7 +181,7 @@ AND / OR / NOT
 
 **Critical gotcha:** `NULL = NULL` evaluates to `UNKNOWN`, never `TRUE`. Comparisons with `NULL` yield `UNKNOWN`; rows with `UNKNOWN` in a `WHERE` are filtered out. That's why you need `IS NULL`. In `IN`, a `NULL` in the list still excludes unknown matches.
 
-#### 4. Aggregates
+## 4. Aggregates
 
 ```sql
 COUNT(*), COUNT(col)   -- COUNT(*) counts NULL rows; COUNT(col) doesn't
@@ -103,7 +192,7 @@ DISTINCT inside: COUNT(DISTINCT col)
 - Aggregates ignore `NULL` except `COUNT(*)`.
 - A query with an aggregate but **no GROUP BY** produces exactly one group → one row (even on an empty table: `COUNT`→0, `SUM`→NULL).
 
-#### 5. GROUP BY & HAVING
+## 5. GROUP BY & HAVING
 
 - Every non-aggregated column in `SELECT` must appear in `GROUP BY` (or the DB dedupes arbitrary — PostgreSQL rejects, MySQL 5.7 allows by default with only_full_group_by off, 8.0 defaults ON).
 - `HAVING` filters groups AFTER aggregation: `HAVING COUNT(*) > 1` for duplicates.
@@ -117,7 +206,7 @@ HAVING COUNT(*) > 5
 ORDER BY emp_count DESC;
 ```
 
-#### 6. ORDER BY & LIMIT
+## 6. ORDER BY & LIMIT
 
 ```sql
 ORDER BY col ASC | DESC, other_col ASC
@@ -126,7 +215,7 @@ LIMIT n OFFSET m      -- pg/mysql; SQL Server: TOP n / OFFSET FETCH; Oracle: ROW
 
 ORDER BY can sort by aggregate or alias (runs after SELECT).
 
-#### 7. INSERT / UPDATE / DELETE / UPSERT
+## 7. INSERT / UPDATE / DELETE / UPSERT
 
 ```sql
 -- INSERT: order of values must match columns
@@ -150,11 +239,11 @@ DELETE FROM t;    -- logs every row, triggers run
 TRUNCATE t;       -- DDL, fast, no per-row log, resets identity
 ```
 
-#### 8. SELECT * vs explicit columns
+## 8. SELECT * vs explicit columns
 
 - Never `SELECT *` in production: unnecessary I/O, breaks when schema changes, can't use covering index-only scans properly.
 
-#### 9. Common quick-fire questions
+## 9. Common quick-fire questions
 
 **Q: Difference between HAVING and WHERE?**
 WHERE filters rows pre-grouping (cannot use aggregates); HAVING filters post-grouping (can use aggregates). WHERE → GROUP BY → HAVING order.
@@ -176,23 +265,27 @@ LIMIT 1 OFFSET 1;
 -- or dense_rank() window approach (see advanced docs)
 ```
 
-#### Exercises
+## Exercises
 
 1. WRITE the logical evaluation order of a query with JOIN, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT.
 2. Write a query that finds departments having more than 5 employees, sorted by count descending.
 3. Verify with your local DB what an aggregate-only query returns on an empty table.
-### SQL Joins — The Complete Guide
+---
+
+SQL Joins — The Complete Guide
+
+# SQL Joins — The Complete Guide
 
 > One of the most-tested areas. Know each join's **set semantics**, its **diagram**, and the **NULL behavior**.
 
-#### 1. The sample tables (used throughout)
+## 1. The sample tables (used throughout)
 
 ```sql
 employees (emp_id, name, dept_id)
 departments (dept_id, dept_name)
 ```
 
-#### 2. INNER JOIN
+## 2. INNER JOIN
 
 Only matching rows from both sides.
 
@@ -205,7 +298,7 @@ INNER JOIN departments d ON e.dept_id = d.dept_id;
 - Missing match on either side → row excluded.
 - This is the default: `JOIN` == `INNER JOIN`.
 
-#### 3. LEFT / RIGHT / FULL OUTER JOIN
+## 3. LEFT / RIGHT / FULL OUTER JOIN
 
 ```sql
 LEFT  JOIN  -- all left rows + matches; unmatched right cols become NULL
@@ -215,7 +308,7 @@ FULL  JOIN  -- all rows both sides; unmatched side NULL
 
 **Key interview fact:** for `LEFT JOIN`, the right side columns are `NULL` for unmatched left rows — that's the standard trick for "records present in A but not in B" via `WHERE b.id IS NULL`.
 
-##### Anti-join pattern (A - B)
+### Anti-join pattern (A - B)
 
 ```sql
 SELECT e.*
@@ -226,7 +319,7 @@ WHERE d.dept_id IS NULL;     -- employees with no department
 
 Better equivalent: `WHERE e.dept_id NOT IN (SELECT dept_id FROM departments)` or `NOT EXISTS` (safe with NULLs).
 
-#### 4. CROSS JOIN (Cartesian product)
+## 4. CROSS JOIN (Cartesian product)
 
 ```sql
 SELECT * FROM a CROSS JOIN b;   -- |A| × |B| rows
@@ -235,7 +328,7 @@ SELECT * FROM a, b;             -- old-style comma cross join
 
 Used for generating combinations (e.g., all product × week pairs in reporting).
 
-#### 5. SELF JOIN
+## 5. SELF JOIN
 
 Join a table to itself — needed for hierarchical/relational data in one table:
 
@@ -247,7 +340,7 @@ LEFT JOIN employees m ON e.manager_id = m.emp_id;
 
 Always **alias** the table twice. LEFT JOIN to keep employees without managers (CEO).
 
-#### 6. NATURAL JOIN
+## 6. NATURAL JOIN
 
 Join on all same-named columns automatically.
 
@@ -257,7 +350,7 @@ SELECT * FROM employees NATURAL JOIN departments;
 
 **Do not use in interviews/code** — implicit join keys, silently dangerous; an accidental common column breaks the query. Name it in a "what's wrong here?" stance.
 
-#### 7. The three-way / multi-table join
+## 7. The three-way / multi-table join
 
 ```sql
 SELECT o.order_id, c.name, p.product_name
@@ -269,7 +362,7 @@ JOIN products p   ON oi.product_id = p.product_id;
 
 Joins are binary operators; you chain them left-to-right, the optimizer picks the join order.
 
-#### 8. Equivalence & optimizer notes
+## 8. Equivalence & optimizer notes
 
 - `INNER JOIN` and `LEFT JOIN` on the SAME condition → different results (LEFT keeps non-matches).
 - A `WHERE` filter on a LEFT-joined right table's column effectively converts it to INNER JOIN — **classic bug**:
@@ -278,7 +371,7 @@ Joins are binary operators; you chain them left-to-right, the optimizer picks th
   ```
   Put filtering on the preserved side in the `ON` clause or in a subquery, not `WHERE`.
 
-#### 9. Join vs. subquery
+## 9. Join vs. subquery
 
 | | JOIN | Subquery |
 |---|---|---|
@@ -288,7 +381,7 @@ Joins are binary operators; you chain them left-to-right, the optimizer picks th
 
 Prefer `EXISTS`/`NOT EXISTS` over `IN`/`NOT IN` when `NULL`-safety matters and lists are large.
 
-#### 10. Questions they ask
+## 10. Questions they ask
 
 **Q: Difference between INNER and LEFT JOIN?** (set semantics above)
 
@@ -311,14 +404,18 @@ WHERE e.salary > d.avg_sal;
 3. `NOT EXISTS (subquery)`
 4. `EXCEPT` (set op) — `SELECT ... FROM a EXCEPT SELECT ... FROM b`
 
-#### Exercises
+## Exercises
 
 1. Write "customers with no orders" using 3 different techniques.
 2. Write a self join for a `categories` table with `parent_id`.
 3. Explain why moving a right-table filter from `ON` to `WHERE` changes a LEFT JOIN's cardinality.
-### Subqueries, CTEs, and Set Operations
+---
 
-#### 1. Subquery — placement
+Subqueries, CTEs, and Set Operations
+
+# Subqueries, CTEs, and Set Operations
+
+## 1. Subquery — placement
 
 A subquery (inner query) can appear in `SELECT`, `FROM`, `WHERE`, `HAVING`, and even `JOIN ON`.
 
@@ -337,7 +434,7 @@ FROM (SELECT dept_id, COUNT(*) cnt FROM employees GROUP BY dept_id) t
 WHERE cnt > 3;
 ```
 
-#### 2. Correlated vs. Non-correlated
+## 2. Correlated vs. Non-correlated
 
 | | Non-correlated | Correlated |
 |---|---|---|
@@ -356,7 +453,7 @@ WHERE e.salary > (
 
 > Interviewers will ask: *"Why is a correlated subquery slower?"* → it executes once per candidate row of the outer query.
 
-#### 3. EXISTS / NOT EXISTS
+## 3. EXISTS / NOT EXISTS
 
 - `EXISTS` stops at the **first** matching row (short-circuit). No `NULL` pitfalls.
 - Frequently rewritten by the optimizer into a semi-join.
@@ -368,7 +465,7 @@ FROM departments d
 WHERE EXISTS (SELECT 1 FROM employees e WHERE e.dept_id = d.dept_id);
 ```
 
-#### 4. Set operations
+## 4. Set operations
 
 ```sql
 UNION        -- dedupe, sorted commonly
@@ -393,7 +490,7 @@ EXCEPT
 SELECT product_id FROM order_items;
 ```
 
-#### 5. Common Table Expressions (CTEs)
+## 5. Common Table Expressions (CTEs)
 
 ```sql
 WITH dept_stats AS (
@@ -419,28 +516,32 @@ WITH RECURSIVE mgr_tree AS (
 SELECT * FROM mgr_tree;
 ```
 
-##### CTE vs subquery
+### CTE vs subquery
 - CTE is reusable in the same query, readable, and `RECURSIVE` enables trees.
 - CTEs can be **materialized** (PostgreSQL pre-12) or inlined (PG 12+ optimizer decision) — so a CTE is **not** a guaranteed performance win; measure.
 - `WITH cte AS MATERIALIZED`/{vs} focus on your optimizer version.
 
-#### 6. Common interview problems solved in one line
+## 6. Common interview problems solved in one line
 
 - **Second highest salary**: `SELECT MAX(salary) FROM employees WHERE salary < (SELECT MAX(salary) FROM employees);`
 - **Department max salary per dept**: correlated subquery or window `RANK()`.
 - **Nth highest**: `LIMIT 1 OFFSET n-1` with `ORDER BY`.
 - **Consecutive rows** (LeetCode "consecutive numbers"): self-joins or `LAG()` window.
 
-#### Exercises
+## Exercises
 
 1. Rewrite `NOT IN (SELECT ...)` as `NOT EXISTS` and as a LEFT-JOIN anti-join; note NULL behavior differences.
 2. Build a recursive CTE for an org chart given `(emp_id, manager_id)`.
 3. Explain when the optimizer can push a correlated subquery to a semijoin.
-### Window Functions — The Interview Favorite
+---
+
+Window Functions — The Interview Favorite
+
+# Window Functions — The Interview Favorite
 
 Window functions are the single highest-yield SQL advanced topic for interviews. Master the **four clauses** of a window frame and everything else follows.
 
-#### 1. Anatomy
+## 1. Anatomy
 
 ```sql
 <window_function>([args]) OVER (
@@ -452,9 +553,9 @@ Window functions are the single highest-yield SQL advanced topic for interviews.
 
 Unlike `GROUP BY`, window functions **do not collapse rows** — each input row contributes one output row, and the function sees a moving **window** over the partition.
 
-#### 2. Function families
+## 2. Function families
 
-##### Ranking
+### Ranking
 ```sql
 ROW_NUMBER()      -- 1,2,3,... unique within partition (ties broken arbitrarily)
 RANK()            -- ties share rank, then GAP: 1,1,3
@@ -472,7 +573,7 @@ SELECT name, dept_id, salary,
 FROM employees;
 ```
 
-##### Value access (frame-aware)
+### Value access (frame-aware)
 ```sql
 LAG(col, offset, default) OVER (ORDER BY ...)   -- previous row's value
 LEAD(col, offset, default) OVER (ORDER BY ...)  -- next row's value
@@ -481,13 +582,13 @@ FIRST_VALUE(col) / LAST_VALUE(col) / NTH_VALUE(col, n)
 
 Used for: MoM/YoY comparisons, "previous day's closing price", detecting consecutive sequences.
 
-##### Aggregate-as-window
+### Aggregate-as-window
 ```sql
 SUM(salary) OVER (PARTITION BY dept_id)            -- running/cumulative totals
 AVG(...) OVER (...), COUNT(*) OVER (...), MIN/MAX
 ```
 
-#### 3. The frame (`ROWS/RANGE BETWEEN`)
+## 3. The frame (`ROWS/RANGE BETWEEN`)
 
 Default frame = `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` when `ORDER BY` exists.
 
@@ -499,7 +600,7 @@ SUM(amount) OVER (ORDER BY day
 - `ROWS` = physical rows. `RANGE` = rows with equal ORDER BY values (peers).
 - `UNBOUNDED PRECEDING/FOLLOWING`, `CURRENT ROW`, `n PRECEDING/FOLLOWING`.
 
-#### 4. Filtering & dedupe with window functions
+## 4. Filtering & dedupe with window functions
 
 Subquery the windowed query — you can't use window functions in WHERE/GROUP BY.
 
@@ -519,7 +620,7 @@ SELECT * FROM (
 ) t WHERE rn = 1;
 ```
 
-#### 5. Window function vs GROUP BY vs aggregate
+## 5. Window function vs GROUP BY vs aggregate
 
 | | GROUP BY | Window fn |
 |---|---|---|
@@ -527,7 +628,7 @@ SELECT * FROM (
 | Access to detail rows | no | yes (frame/LAG/LEAD) |
 | Use | bulk aggregates | running totals, rankings, deltas |
 
-#### 6. Rapid-fire answers they probe
+## 6. Rapid-fire answers they probe
 
 **Q: Can a window function reference another window function?**
 Not directly in same SELECT — nest in subquery/CTE.
@@ -537,15 +638,19 @@ Window SUM is cumulative over the frame per row; GROUP BY gives one total per gr
 
 **Q: Where can't you put a window function?** WHERE, GROUP BY, HAVING (evaluation order) — put it in SELECT, then filter outside.
 
-#### Exercises
+## Exercises
 
 1. Compute a 7-day rolling average of sales per region.
 2. Get the 5 most-recent purchases per customer.
 3. Return `sales - LAG(sales)` as the daily delta, ordering by date.
 4. Find top-3 per group with DENSE_RANK vs ROW_NUMBER and explain row-count difference.
-### DDL, DML, Constraints, Views, Indexes
+---
 
-#### 1. DDL — CREATE / ALTER / DROP / TRUNCATE / RENAME
+DDL, DML, Constraints, Views, Indexes
+
+# DDL, DML, Constraints, Views, Indexes
+
+## 1. DDL — CREATE / ALTER / DROP / TRUNCATE / RENAME
 
 ```sql
 CREATE TABLE employees (
@@ -568,7 +673,7 @@ TRUNCATE TABLE employees;          -- removes all rows, keeps structure
 - `DROP` vs `TRUNCATE` vs `DELETE` — the classic triad (see basics doc).
 - `CREATE INDEX`, `CREATE VIEW`, `CREATE SEQUENCE` (identity/generator) are also DDL.
 
-#### 2. DML — INSERT / UPDATE / DELETE / MERGE
+## 2. DML — INSERT / UPDATE / DELETE / MERGE
 
 ```sql
 MERGE INTO target t
@@ -579,7 +684,7 @@ WHEN NOT MATCHED THEN INSERT (id, name) VALUES (s.id, s.name);
 ```
 PostgreSQL 15+ has `MERGE` too.
 
-#### 3. Constraints — the integrity toolbox
+## 3. Constraints — the integrity toolbox
 
 | Constraint | Purpose |
 |---|---|
@@ -594,7 +699,7 @@ PostgreSQL 15+ has `MERGE` too.
 
 **Debate the interviewer loves:** CASCADE vs RESTRICT — RESTRICT preserves data integrity by failing loudly; CASCADE can silently wipe children. Real systems often prefer RESTRICT + explicit cleanup jobs.
 
-#### 4. Views
+## 4. Views
 
 ```sql
 CREATE VIEW dept_summary AS
@@ -615,7 +720,7 @@ CREATE MATERIALIZED VIEW dept_summary_mv AS ... WITH DATA;  -- PG: physically st
 
 **Why use views:** row/column-level security (expose only needed cols), simplify complex queries, stability as schema evolves, materialized for OLAP speed.
 
-#### 5. Indexes (DDL but design-relevant)
+## 5. Indexes (DDL but design-relevant)
 
 ```sql
 CREATE INDEX idx_emp_dept ON employees (dept_id);
@@ -625,7 +730,7 @@ CREATE INDEX idx_emp_dept_sal ON employees (dept_id, salary DESC);   -- composit
 
 Covered in depth in `05-storage-indexing/`.
 
-#### 6. DCL & TCL quick pass
+## 6. DCL & TCL quick pass
 
 ```sql
 GRANT SELECT, INSERT ON employees TO analyst;
@@ -638,7 +743,7 @@ ROLLBACK TO sp;
 COMMIT;
 ```
 
-#### 7. Common interview questions
+## 7. Common interview questions
 
 **Q: Difference between DROP, TRUNCATE, DELETE?**
 DROP removes the whole structure; TRUNCATE removes all rows quickly (DDL, no trigger, minimal logging, may reset identity); DELETE removes rows one-by-one (DML, triggerable, rollbackable, can be WHERE-filtered).
@@ -650,16 +755,20 @@ Yes — provide a DEFAULT (then it backfills); otherwise the ALTER fails.
 
 **Q: PRIMARY KEY vs UNIQUE?** PK = unique + NOT NULL, one per table; UNIQUE allows NULL (behavior engine-dependent) and multiples per table; PK also commonly defines the clustered index.
 
-#### Exercises
+## Exercises
 
 1. Design a small `orders` schema with FK + CHECK + UNIQUE + ON DELETE semantics; argue RESTRICT vs CASCADE per table.
 2. Write a view that hides salary columns and grants it to a role.
 3. Model "one-to-one", "one-to-many", "many-to-many" with FKs (many-to-many needs a junction table).
-### Advanced SQL Interview Patterns (LeetCode-style)
+---
+
+Advanced SQL Interview Patterns (LeetCode-style)
+
+# Advanced SQL Interview Patterns (LeetCode-style)
 
 The recurring shapes behind ~80% of SQL interview problems. Learn the *pattern*, not isolated queries. Each pattern has a runnable example in `sql/04-leetcode-patterns.sql` — expected outputs are verified against PostgreSQL.
 
-#### Pattern 0 — the mental checklist
+## Pattern 0 — the mental checklist
 
 ```
 1. What shape?  rank/dedup/gaps/consecutive/pivot/rolling...?
@@ -668,7 +777,7 @@ The recurring shapes behind ~80% of SQL interview problems. Learn the *pattern*,
 4. Will the query collapse rows?  (GROUP BY) or keep them (OVER)?
 ```
 
-#### Pattern 1 — "nth / second highest X"
+## Pattern 1 — "nth / second highest X"
 
 **Problem:** second-highest salary. Expected output must handle *no such row* → return NULL.
 
@@ -684,7 +793,7 @@ ORDER BY salary DESC LIMIT 1 OFFSET 1;
 ```
 `>>>` employees has distinct salaries → both return `110000`.
 
-#### Pattern 2 — Top-N per group (rank window)
+## Pattern 2 — Top-N per group (rank window)
 
 ```sql
 SELECT name, dept_id, salary
@@ -699,7 +808,7 @@ FROM (
 - `RANK()` when ties must share a slot (e.g., "top 3 with ties").
 - "Top 5 per category in last year" → add `WHERE hire_date >= date_trunc('year', now()) - interval '1 year'` *outside* the subquery or inside the partition.
 
-#### Pattern 3 — "consecutive" detection (LAG/LEAD, or self-join)
+## Pattern 3 — "consecutive" detection (LAG/LEAD, or self-join)
 
 **Problem:** find employees whose salary appears 3+ times (LeetCode "Consecutive Numbers" equivalent).
 
@@ -714,7 +823,7 @@ SELECT DISTINCT salary FROM t WHERE salary = prev1 AND salary = prev2;
 ```
 `>>>` empty on our data (forces you to think about ordering guarantees).
 
-#### Pattern 4 — "department average comparison" (correlated subquery / window)
+## Pattern 4 — "department average comparison" (correlated subquery / window)
 
 ```sql
 SELECT name
@@ -723,7 +832,7 @@ WHERE salary > (SELECT AVG(salary) FROM employees d WHERE d.dept_id = e.dept_id)
 ```
 `>>>` Ivan (125k > 118.3k), Carol (95k > 91.7k)...
 
-#### Pattern 5 — "gaps and islands"
+## Pattern 5 — "gaps and islands"
 
 **Problem:** group consecutive ranges (e.g., consecutive active days / seat ranges).
 
@@ -742,7 +851,7 @@ GROUP BY city, grp;
 
 Linear-time gap detection = compute `grp`, group by it. Interviewers love this trick.
 
-#### Pattern 6 — cumulative / rolling totals (window frame)
+## Pattern 6 — cumulative / rolling totals (window frame)
 
 ```sql
 -- running total of salary by hire date (verified output in sql/02)
@@ -756,7 +865,7 @@ SELECT emp_id, salary,
 FROM employees;
 ```
 
-#### Pattern 7 — pivot (row → column)
+## Pattern 7 — pivot (row → column)
 
 ```sql
 SELECT
@@ -766,7 +875,7 @@ FROM employees;
 ```
 `>>>` 3 | 3. (FILTER is PostgreSQL; MySQL uses `SUM(dept_id=1)` or CASE-when.)
 
-#### Pattern 8 — dedupe keeping latest ("get most recent per key")
+## Pattern 8 — dedupe keeping latest ("get most recent per key")
 
 ```sql
 SELECT * FROM (
@@ -776,15 +885,15 @@ SELECT * FROM (
 ```
 Always your boilerplate for CDC-style tables.
 
-#### Pattern 9 — "all" queries (division / double NOT EXISTS)
+## Pattern 9 — "all" queries (division / double NOT EXISTS)
 
 Everyone took *every* course — nested NOT EXISTS (see relational algebra doc).
 
-#### Pattern 10 — self-referential hierarchy (recursive CTE)
+## Pattern 10 — self-referential hierarchy (recursive CTE)
 
 Org chart depth: the `WITH RECURSIVE` walk. Anchor + recursive member; guard against infinite loops with a visited set when graph can have cycles.
 
-#### Pattern 11 — "previous value diff / growth rate"
+## Pattern 11 — "previous value diff / growth rate"
 
 ```sql
 SELECT name, salary,
@@ -795,7 +904,7 @@ FROM employees;
 ```
 `NULLIF` is the "divide-by-zero guard" — hires can't have 0 salary in practice but show the guard anyway.
 
-#### Pattern 12 — filtering on windowed value ("top of running")
+## Pattern 12 — filtering on windowed value ("top of running")
 
 nth occurrence of an event:
 ```sql
@@ -806,7 +915,7 @@ SELECT * FROM (
 ```
 A.k.a. the "3rd order" pattern — very common in product analytics.
 
-#### Rapid-fire shape recognition
+## Rapid-fire shape recognition
 
 | Shape | Tool | Trap |
 |---|---|---|
@@ -817,14 +926,18 @@ A.k.a. the "3rd order" pattern — very common in product analytics.
 | all-of-set | NOT EXISTS | double-nested; avoid `ALL(subquery)` |
 | unique by composite | ROW_NUMBER PARTITION BY | tie-breaking deterministic order |
 
-#### Update this rule anywhere
+## Update this rule anywhere
 
 **Windowed values can't be used in WHERE** — wrap in subquery/CTE first. It's asked verbatim; have the one-liner ready.
-### SQL Edge Cases & Traps — the "gotcha" file
+---
+
+SQL Edge Cases & Traps — the "gotcha" file
+
+# SQL Edge Cases & Traps — the "gotcha" file
 
 These are the micro-questions that separate passes from fails. Each line here is a **drop-dead actual** someone will quiz you on.
 
-#### 1. Three-valued logic
+## 1. Three-valued logic
 
 - SQL comparisons return `TRUE / FALSE / UNKNOWN`.
 - `WHERE cond` keeps only rows where cond = TRUE; UNKNOWN (from NULL comparisons) is dropped.
@@ -832,7 +945,7 @@ These are the micro-questions that separate passes from fails. Each line here is
 
 **Trap killer:** `WHERE salary NOT IN (3000, 5000)` filters out rows with `salary IS NULL` — surprising and classic.
 
-#### 2. `NOT IN` with a NULL inside the list → empty result
+## 2. `NOT IN` with a NULL inside the list → empty result
 
 ```sql
 SELECT name FROM employees WHERE name NOT IN ('Alice', NULL);
@@ -841,42 +954,42 @@ Returns **zero rows** (a value can't be proven different from NULL). The fix: `N
 
 `>>>` employees has Alice, Bob, … → all dropped → 0 rows.
 
-#### 3. Aggregate NULL-handling
+## 3. Aggregate NULL-handling
 
 - `COUNT(expr)` ignores NULLs; `COUNT(*)` doesn't.
 - `SUM/AVG/MIN/MAX` ignore NULLs; if all inputs NULL → result NULL (except COUNT).
 - `NULLIF(a, b)` → NULL when a = b (great guard).
 - `COALESCE(a, b, c)` → first non-NULL.
 
-#### 4. `COUNT(DISTINCT col)` vs `COUNT(col)` vs `COUNT(*)`
+## 4. `COUNT(DISTINCT col)` vs `COUNT(col)` vs `COUNT(*)`
 
 For a column with values `(1, 1, NULL)`:
 - `COUNT(*)` → 3; `COUNT(col)` → 2; `COUNT(DISTINCT col)` → 1.
 
-#### 5. GROUP BY quirks
+## 5. GROUP BY quirks
 
 - Mixing aggregated and non-aggregated columns without grouping the non-aggregated → an error in PG/MySQL8 (only_full_group_by); older MySQL silently picks "any" value — never rely on it.
 - `GROUP BY 1` = group by 1st SELECT column (positional, MySQL/SQLite support; PG too).
 - HAVING without GROUP BY is legal (treats whole table as 1 group).
 
-#### 6. `UNION` vs `UNION ALL` + ORDER & LIMIT semantics
+## 6. `UNION` vs `UNION ALL` + ORDER & LIMIT semantics
 
 - `UNION` dedupes → requires a sort/group; `UNION ALL` faster.
 - Column alignment is positional, **names come from the first SELECT**.
 - `EXCEPT`/`MINUS` and `INTERSECT` behave on sets (distinct).
 
-#### 7. Aliases & ordering of evaluation
+## 7. Aliases & ordering of evaluation
 
 - `WHERE` can't use SELECT aliases; `ORDER BY` and `HAVING` can.
 - `ORDER BY` uses SELECT-order numbers, e.g. `ORDER BY 2 DESC`.
 
-#### 8. String/LIKE/escape facts
+## 8. String/LIKE/escape facts
 
 - `LIKE '%_%'` — `_` matches exactly one char; an empty string does NOT match `'%_%'`.
 - `ILIKE` (PG case-insensitive), `~` regex.
 - `'a'` collation order is locale-dependent — never argue "ASCII order by default."
 
-#### 9. Date arithmetic (differ per engine — say it confidently per DB)
+## 9. Date arithmetic (differ per engine — say it confidently per DB)
 
 ```sql
 -- PostgreSQL
@@ -886,34 +999,34 @@ SELECT DATE_SUB(NOW(), INTERVAL 7 DAY), DATE_FORMAT(hiredate, '%Y'), YEAR(hireda
 ```
 Know the engine you interview for and say "in Postgres… whereas MySQL…".
 
-#### 10. `BETWEEN` is inclusive → boundary off-by-ones
+## 10. `BETWEEN` is inclusive → boundary off-by-ones
 
 ```sql
 WHERE salary BETWEEN 100 AND 200   -- includes 100 and 200
 ```
 Date-range filtering with timestamps is the classic bug: `BETWEEN '2024-01-01' AND '2024-12-31'` misses rows on Dec 31 23:59 if stored with time. Use `>= … AND < next_day`.
 
-#### 11. ORDER BY NULLs position
+## 11. ORDER BY NULLs position
 
 PG: `NULLS LAST` needed for ASC put NULLs first by default (per locale frequently); MySQL/SQLite place NULLs first in ASC by default. Nail the engine's choice.
 
-#### 12. SELECT without FROM (functions)
+## 12. SELECT without FROM (functions)
 
 `SELECT 1;`, `SELECT now();`, `SELECT version();` — valid. Oracle requires `FROM dual`.
 
-#### 13. Transaction DDL trap
+## 13. Transaction DDL trap
 
 MySQL: DDL (CREATE/ALTER/DROP/TRUNCATE) causes **implicit commit**; can't be rolled back. PostgreSQL: DDL is transactional (rollbackable). This changes "DROP + rollback" answers per engine.
 
-#### 14. `ORDER BY` in a subquery
+## 14. `ORDER BY` in a subquery
 
 Meaningless unless guarded by LIMIT — optimizer can drop ORDER BY inside subqueries. Don't rely on it for row ordering except with `LIMIT`.
 
-#### 15. Case-sensitivity of identifiers
+## 15. Case-sensitivity of identifiers
 
 Folding rules differ (Postgres: unquoted → lowercase; MySQL: collation-dependent; SQL Server: case-insensitive default). "[S]ELECT" vs "select" — say "unquoted identifiers are lowercased in Postgres" and give the quoted form.
 
-#### Final interview one-liners to have memorized
+## Final interview one-liners to have memorized
 
 1. "NULL is a value-absence marker, not zero or empty."
 2. "WHERE filters rows, HAVING filters groups, window filters nothing (use subquery)."
@@ -921,16 +1034,20 @@ Folding rules differ (Postgres: unquoted → lowercase; MySQL: collation-depende
 4. "UNION does a distinct pass, UNION ALL does not."
 5. "COUNT(expr) skips NULLs."
 
-#### Exercises
+## Exercises
 
 1. Write the exact output of `SELECT COUNT(*), COUNT(x), COUNT(DISTINCT x) FROM t` for x = (1, NULL, 1, 2).
 2. Explain why adding NULL to a NOT IN list empties the result.
 3. Redesign a `status BETWEEN` filter as a half-open interval for correctness.
-### PostgreSQL Advanced SQL — LATERAL, ARRAY/String_AGG, JSONB, Full-Text Search
+---
+
+PostgreSQL Advanced SQL — LATERAL, ARRAY/String_AGG, JSONB, Full-Text Search
+
+# PostgreSQL Advanced SQL — LATERAL, ARRAY/String_AGG, JSONB, Full-Text Search
 
 The "do you actually live in Postgres" layer. Each feature: **mechanism → syntax → expected behavior** with runnable examples.
 
-#### 1. `LATERAL` — the correlated step-up
+## 1. `LATERAL` — the correlated step-up
 
 `LATERAL` lets a FROM item's subquery reference columns **from earlier FROM items**, evaluated per row. It replaces most invoices of "correlated subquery" and enables per-group top-N without two passes.
 
@@ -952,7 +1069,7 @@ ORDER BY e.dept_id;
 
 Why `LEFT JOIN LATERAL ... ON TRUE`: keeps departments with no employees (the anti-NULL safety). Purpose statement: "LATERAL evaluates the inner query for **each outer row**, letting you LIMIT per group — the workhorse for per-group trending queries."
 
-#### 2. Aggregates that return lists — `string_agg` / `array_agg`
+## 2. Aggregates that return lists — `string_agg` / `array_agg`
 
 ```sql
 SELECT dept_id,
@@ -970,9 +1087,9 @@ FROM employees GROUP BY dept_id;
 ```
 The `unnest`-with-aggregate combo converts a comma-list back to rows — the standard "pivot cycle".
 
-#### 3. JSONB — the feature everyone asks about
+## 3. JSONB — the feature everyone asks about
 
-##### Operators table (recite)
+### Operators table (recite)
 
 | Operator | Returns | Meaning |
 |---|---|---|
@@ -984,7 +1101,7 @@ The `unnest`-with-aggregate combo converts a comma-list back to rows — the sta
 | `?` | bool | top-level key exists |
 | `||` | jsonb | merge two documents |
 
-##### Example with actual query
+### Example with actual query
 
 ```sql
 CREATE TEMP TABLE events(
@@ -1007,7 +1124,7 @@ login   | alice
 - `@>` needs a **GIN** index to be efficient: `CREATE INDEX ON events USING GIN (payload);` (or `GIN (payload jsonb_path_ops)` smaller/faster for `@>`).
 - Top-level scalar equality: `CREATE INDEX ON events ((payload ->> 'action'));` then `WHERE payload ->> 'action' = 'login'`.
 
-#### 4. Full-Text Search (FTS)
+## 4. Full-Text Search (FTS)
 
 **Pipeline:** text → `to_tsvector(regconfig, text)` (tokenize + stem + drop stopwords) → match with `tsquery`.
 
@@ -1040,7 +1157,7 @@ WHERE to_tsvector('english', body) @@ to_tsquery('english', 'index & cost');
 - `websearch_to_tsquery('english', 'database tuning')` parses friendly user input (quoted phrases, `-` negation).
 - Postgres FTS is the "poor-man's Elasticsearch" — honest answer when the interviewer asks why not ES.
 
-#### 5. JSONB + FTS combined (search documents)
+## 5. JSONB + FTS combined (search documents)
 
 ```sql
 CREATE INDEX ON events USING GIN (to_tsvector('english', payload ->> 'action'));
@@ -1049,7 +1166,7 @@ WHERE to_tsvector('english', payload ->> 'action') @@ to_tsquery('english', 'log
 ```
 The expression-based GIN is the trick for "search inside JSONB text."
 
-#### 6. Interview Q&A
+## 6. Interview Q&A
 
 **Q: When does LATERAL beat a window function?** When you need a **bounded per-group subset** (top-3, latest-5) — the window computes ranking over the whole partition, LATERAL + LIMIT reads only what it returns; also when the inner query needs a correlated, non-aggregate condition.
 
@@ -1057,16 +1174,20 @@ The expression-based GIN is the trick for "search inside JSONB text."
 
 **Q: jsonb vs hstore vs arrays?** jsonb = full nested JSON + GIN; hstore = flat key-value (legacy); arrays = typed ordered lists but not object semantics.
 
-#### Exercises
+## Exercises
 
 1. Write the top 2 salaried employees per department using `LATERAL` and confirm it matches the `ROW_NUMBER` version.
 2. Produce "department: employees (comma list)" in one row per department using `string_agg`.
 3. Build a `posts` table, add a GIN tsvector index, run a ranked search and interpret the plan via `EXPLAIN`.
-### Stored Procedures, Functions, Triggers & PL/pgSQL
+---
+
+Stored Procedures, Functions, Triggers & PL/pgSQL
+
+# Stored Procedures, Functions, Triggers & PL/pgSQL
 
 The "can you actually write server-side code" gate. Every block below is valid PostgreSQL — syntax differences for MySQL noted.
 
-#### 1. SQL functions vs PL/pgSQL functions vs procedures
+## 1. SQL functions vs PL/pgSQL functions vs procedures
 
 | Kind | Returns | Can run SQL only? | Transaction control |
 |---|---|---|---|
@@ -1076,7 +1197,7 @@ The "can you actually write server-side code" gate. Every block below is valid P
 
 Procedures exist (PG 11+) for things that must manage transactions (batch jobs); functions compose into queries (`SELECT fn()`).
 
-#### 2. PL/pgSQL — anatomy of a function
+## 2. PL/pgSQL — anatomy of a function
 
 ```sql
 CREATE OR REPLACE FUNCTION raise_salary(emp int, how_much NUMERIC)
@@ -1109,7 +1230,7 @@ END//
 DELIMITER ;
 ```
 
-#### 3. Table-valued / set-returning functions (`RETURNS TABLE`)
+## 3. Table-valued / set-returning functions (`RETURNS TABLE`)
 
 ```sql
 CREATE OR REPLACE FUNCTION dept_roster(d int)
@@ -1122,7 +1243,7 @@ SELECT * FROM dept_roster(1);
 ```
 Used as a virtual table in `FROM` — the standard "reusable query" answer.
 
-#### 4. Triggers — fire on data changes
+## 4. Triggers — fire on data changes
 
 Structure: a trigger function returns `trigger`, then the trigger is bound to an event.
 
@@ -1161,7 +1282,7 @@ SELECT old_sal, new_sal FROM salary_audit;
 
 Key fact: **`BEFORE DELETE` returning NULL aborts the delete** for that row; `AFTER` cannot.
 
-#### 5. PL/pgSQL control flow you'll be asked to sketch
+## 5. PL/pgSQL control flow you'll be asked to sketch
 
 ```sql
 CREATE OR REPLACE FUNCTION even_emp_ids()
@@ -1176,7 +1297,7 @@ BEGIN
 END $$;
 ```
 
-#### 6. Pros/cons & interview verdict
+## 6. Pros/cons & interview verdict
 
 | Argument | Say |
 |---|---|
@@ -1184,7 +1305,7 @@ END $$;
 | Cons | hard to version/test alongside app code; skills lock-in; debugging pain; scaling = code on the DB tier |
 | Verdict line | "Use the DB for **integrity enforced in-DB** (constraints, triggers that guarantee invariants, RLS); keep business orchestration in the app; use a function when a complex query must be reused atomically or a trigger is the only correct guard." |
 
-#### 7. Quick-fire
+## 7. Quick-fire
 
 **Q: Trigger vs CHECK constraint for salary >= 0?** CHECK is declarative + indexable-friendly and cheaper; a trigger only when logic needs cross-row/cross-table checks (but a constraint/trigger on the same invariant — prefer constraints, use triggers for auditing).
 
@@ -1192,19 +1313,18 @@ END $$;
 
 **Q: `NEW` vs `OLD`?** `NEW` = post-change row (INSERT/UPDATE), `OLD` = pre-change (UPDATE/DELETE); trigger types that don't supply a variable give NULL.
 
-#### Exercises
+## Exercises
 
 1. Write a `BEFORE INSERT` validation trigger that rejects tax < 0 and sets a default; test the rejection.
 2. Create a function that returns the second-highest salary per department and query it with `SELECT`.
 3. Convert a 10-row report query into a `RETURNS TABLE` function and call it inside a larger JOIN to show composability.
-
 ---
 
-## 02 · Relational Model
+The Relational Model — Relations, Keys, Integrity
 
-### The Relational Model — Relations, Keys, Integrity
+# The Relational Model — Relations, Keys, Integrity
 
-#### 1. Relation terminology
+## 1. Relation terminology
 
 | Formal term | Everyday term | Example |
 |---|---|---|
@@ -1221,7 +1341,7 @@ END $$;
 3. Attributes are **atomic** — no composite/multi-valued cells (relational model requires 1NF; multi-values broken out).
 4. Unique attribute names.
 
-#### 2. Keys
+## 2. Keys
 
 | Key | Definition |
 |---|---|
@@ -1238,31 +1358,31 @@ END $$;
 
 **Surrogate vs natural key debate:** surrogates are stable & compact but leak zero business meaning; naturals avoid extra joins but are fragile (email/SSN change, merge, privacy). Real systems use both (surrogate PK + natural UNIQUE constraint).
 
-#### 3. Referential integrity (foreign keys)
+## 3. Referential integrity (foreign keys)
 
 - A FK value must be `NULL` **or** exist in the referenced column.
 - Enforced via `REFERENCES` + `ON DELETE`/`ON UPDATE` actions: RESTRICT, CASCADE, SET NULL, NO ACTION, SET DEFAULT.
 - FK in self-reference = self join pattern (org charts).
 
-#### 4. Integrity constraints — the four classes
+## 4. Integrity constraints — the four classes
 
 1. **Domain/attribute constraints** → types, CHECK, NOT NULL, DEFAULT.
 2. **Key constraints** → UNIQUE/PK (uniqueness enforced via index).
 3. **Entity integrity** → PK is not NULL (nothing represents absence; a table with NULL PK breaks the identity of rows).
 4. **Referential integrity** → FK rules; also `assertions`/triggers for cross-table invariants.
 
-#### 5. Entity integrity vs. referential integrity (exact answer)
+## 5. Entity integrity vs. referential integrity (exact answer)
 
 - **Entity integrity**: every row must be uniquely identifiable → PK exists & NOT NULL; no two rows can be fully identical.
 - **Referential integrity**: foreign keys must point to existing tuples (or be NULL) so relationships are never dangling.
 
-#### 6. Relational vs other models (1-liners)
+## 6. Relational vs other models (1-liners)
 
 - **Relational**: tables, set-based, declarative (SQL), strong schema, great for normalized OLTP + analytics.
 - **Hierarchical/Network** (IMS, CODASYL): pointer-based, fast path access but rigid — the model SQL replaced.
 - **Object-relational (PostgreSQL)**: relational + user-defined types, inheritance, arrays.
 
-#### 7. Interview questions
+## 7. Interview questions
 
 **Q: Can a foreign key reference a non-PK column?** Yes — any column with a UNIQUE constraint.
 
@@ -1272,24 +1392,28 @@ END $$;
 
 **Q: What happens on DELETE of a parent row with ON DELETE CASCADE vs RESTRICT?** Cascade → children deleted; RESTRICT → operation aborted while referenced rows exist.
 
-#### Exercises
+## Exercises
 
 1. For `orders(order_id, customer_id, order_date, customer_name)` — identify superkeys, candidate keys, PK, and the redundancy/waste (why customer_name doesn't belong here).
 2. Model orders→customers with FK, and explain the ON DELETE choice for auditing vs strictness.
-### Relational Algebra & Relational Calculus
+---
+
+Relational Algebra & Relational Calculus
+
+# Relational Algebra & Relational Calculus
 
 Relational algebra is the procedural backbone of SQL. Every SELECT query maps to an algebra tree — knowing it wins you query-optimization and "how would the DB execute this" questions.
 
-#### 1. The eight operators
+## 1. The eight operators
 
-##### Unary
+### Unary
 | Operator | Greek | Meaning |
 |---|---|---|
 | **Selection** | σ (sigma) | filter rows by predicate |
 | **Projection** | π (pi) | pick columns (dedupes by default) |
 | **Rename** | ρ (rho) | rename relation/attributes |
 
-##### Binary (set + relational join)
+### Binary (set + relational join)
 | Operator | Symbol | Meaning |
 |---|---|---|
 | **Union** | ∪ | all tuples in A or B (dedup) |
@@ -1298,10 +1422,10 @@ Relational algebra is the procedural backbone of SQL. Every SELECT query maps to
 | **Cartesian product** | × | all combos |
 | **Join** | ⋈ | combination of × + selection |
 
-##### Derived
+### Derived
 **Theta join** `A ⋈θ B` = σθ(A × B). **Natural join** `A ⋈ B` = join on equal-named attributes. **Semi-join** `⋉`. **Outer joins** (keep unmatched with NULLs). **Division** `÷`.
 
-#### 2. Selection σ (WHERE)
+## 2. Selection σ (WHERE)
 
 ```text
 σ salary > 50000 ∧ dept = 'Eng'  (employees)
@@ -1310,14 +1434,14 @@ Relational algebra is the procedural backbone of SQL. Every SELECT query maps to
 - Combine predicates with ∧ (AND), ∨ (OR), ¬ (NOT).
 - `σ` is the cheap filter — pushed as low as possible in a query tree by optimizers.
 
-#### 3. Projection π (SELECT columns)
+## 3. Projection π (SELECT columns)
 
 ```text
 π name, salary (employees)
 ```
 - Eliminates duplicates by default (SQL ignores duplicates until DISTINCT — a key difference!).
 
-#### 4. The joins
+## 4. The joins
 
 ```text
 Inner:        A ⋈ B  (natural)        A ⋈θ B (theta with condition)
@@ -1330,7 +1454,7 @@ Anti join:    A ▷ B    A's tuples with NO match in B  ← "NOT EXISTS", LEFT J
 
 **Interview gold:** `LEFT JOIN ... WHERE b.key IS NULL` = anti-join = set difference (A − π...B). Division ÷ handles "all" queries (below).
 
-#### 5. Division ÷ ("who is enrolled in ALL courses")
+## 5. Division ÷ ("who is enrolled in ALL courses")
 
 `A ÷ B` returns all tuples from A whose values over B's attributes match **every** tuple in B. SQL has no ÷; rewrite via double negation (`NOT EXISTS`/anti-join), or:
 
@@ -1349,7 +1473,7 @@ WHERE NOT EXISTS (
 
 Divisor heads — people trip on the nested double `NOT EXISTS`. Practice until automatic.
 
-#### 6. Query trees (why this matters for optimization)
+## 6. Query trees (why this matters for optimization)
 
 SQL → parser → *algebraic tree* → optimizer rewrites it (pushing σ down, choosing join order, converting predicates) → physical plan of access methods.
 
@@ -1369,7 +1493,7 @@ Optimizer rules you should be able to state:
 - Join reordering to minimize intermediate sizes; small-relation-first.
 - σ over product → θ-join → natural join.
 
-#### 7. Relational Calculus
+## 7. Relational Calculus
 
 - **Tuple relational calculus (TRC)**: `{ t | predicate(t) }` — declarative "the set of tuples satisfying P". SQL's WHERE is essentially TRC's selection formula; ∀/∃ map to NOT EXISTS.
 - **Domain calculus (DRC)**: predicates over attribute *domains* (QBE-style).
@@ -1377,7 +1501,7 @@ Optimizer rules you should be able to state:
 
 **Codd's completeness theorem:** relational algebra and safe TRC are equivalent in expressive power.
 
-#### 8. Ask-me-anything answers
+## 8. Ask-me-anything answers
 
 **Q: Is intersection derivable?** Yes: `A ∩ B = A − (A − B)`. Natural join is derivable too (× + σ + π). So the true core = σ, π, ×, ∪, −.
 
@@ -1385,21 +1509,20 @@ Optimizer rules you should be able to state:
 
 **Q: What does an anti-join return?** Rows of A with no matching B row — that's your "orphan" detector, mapped to `NOT EXISTS`.
 
-#### Exercises
+## Exercises
 
 1. Express: "names of employees earning more than their department average" as an algebra expression + a query tree.
 2. Write the algebra for "students who took all courses in dept X" (division-ish), then the SQL double NOT EXISTS.
 3. Show σ + ⋈ derivation of a LEFT JOIN (σ over × + add NULL-padded rows).
-
 ---
 
-## 03 · Database Design
+Functional Dependencies & Keys
 
-### Functional Dependencies & Keys
+# Functional Dependencies & Keys
 
 The engine of normalization. Interviewers build every design question on FDs — master closure, Armstrong's axioms, and the algorithm to find candidate keys.
 
-#### 1. Definition
+## 1. Definition
 
 A **functional dependency** `X → Y` means: whenever two tuples agree on **all** attributes in `X`, they must agree on **all** attributes in `Y`.
 
@@ -1407,11 +1530,11 @@ A **functional dependency** `X → Y` means: whenever two tuples agree on **all*
 
 Notation: `emp_id → name` ("knowing emp_id tells us name").
 
-#### 2. Why FDs matter in design
+## 2. Why FDs matter in design
 
 FDs encode **business/domain facts** and expose **redundancy**. Redundancy exists exactly when an attribute depends on something that isn't a candidate key → violates a normal form → must be decomposed.
 
-#### 3. Armstrong's inference axioms (+ derived rules)
+## 3. Armstrong's inference axioms (+ derived rules)
 
 | Name | Rule |
 |---|---|
@@ -1424,7 +1547,7 @@ FDs encode **business/domain facts** and expose **redundancy**. Redundancy exist
 
 Axioms are **sound** (derive only true FDs) and **complete** (can derive every implied FD).
 
-#### 4. Closure of attribute sets — X⁺
+## 4. Closure of attribute sets — X⁺
 
 `X⁺` = every attribute implied by X under the given FDs. Algorithm (F = set of FDs):
 
@@ -1441,34 +1564,34 @@ until no change
 2. **Find candidate keys:** X is a candidate key iff `X⁺ = all attributes` AND X is minimal.
 3. Compute the **closure of the FD set** F⁺ (all implied FDs).
 
-##### Example
+### Example
 R(A, B, C, D, E), F = { A → BC, C → D, D → E }.
 - `A⁺`: start {A}; A→BC adds B,C; C→D adds D; D→E adds E → {A,B,C,D,E}.
 - Key = {A} since A⁺ covers everything and no subset does.
 
-#### 5. Trivial vs non-trivial FDs
+## 5. Trivial vs non-trivial FDs
 
 - **Trivial:** X → Y with Y ⊆ X (auto true — `{name,age} → name`).
 - **Non-trivial:** Y ⊄ X (`emp_id → name`).
 - Fully non-trivial: X ∩ Y = ∅.
 
-#### 6. Finding candidate keys (interview algorithm)
+## 6. Finding candidate keys (interview algorithm)
 
 1. Compute closure of attribute subsets in increasing size until a subset covers all attributes.
 2. Attributes on **left** of all FDs (never on right) MUST be in every key.
 3. Attributes only on **right** of FDs are never in any key.
 4. If the mandatory set's closure ≠ all attrs, add other attrs minimally.
 
-##### Keys, prime vs non-prime
+### Keys, prime vs non-prime
 - **Prime attribute:** member of *any* candidate key. **Non-prime:** member of no candidate key.
 - This distinction is the core of defining 2NF/3NF/BCNF.
 
-#### 7. The closure of F (F⁺) & canonical cover
+## 7. The closure of F (F⁺) & canonical cover
 
 - F⁺ = every FD logically implied by F.
 - **Canonical cover F_c:** equivalent, minimal set — LHS reduced, no extraneous attributes on either side, no redundant FDs. Unique up to choice; used in 3NF synthesis.
 
-#### 8. Interview Q&A
+## 8. Interview Q&A
 
 **Q: What is a trivial FD?** Where dependent ⊆ determinant (always true, carries no info).
 
@@ -1476,16 +1599,20 @@ R(A, B, C, D, E), F = { A → BC, C → D, D → E }.
 
 **Q: How many candidate keys can a relation have?** Many, but one chosen PK. Bad design often has **many** candidate keys → likely violates BCNF.
 
-#### Exercises
+## Exercises
 
 1. R(A,B,C,D,E,G), F = { AB → C, C → A, BC → D, ACD → B, D → EG, BE → C, CG → BD, CE → AG }. Find the candidate keys (classic university problem).
 2. Compute canonical cover for the above.
 3. Given F = {A→B, B→C, C→D}, prove A→D and identify the key.
-### Normalization — 1NF to BCNF and beyond
+---
+
+Normalization — 1NF to BCNF and beyond
+
+# Normalization — 1NF to BCNF and beyond
 
 The most-tested theory topic in DBMS interviews. Normalization removes **redundancy + update anomalies** by enforcing that each attribute depends on "the right thing" — the key, the whole key, and nothing but the key.
 
-#### 1. Why normalize — the three update anomalies
+## 1. Why normalize — the three update anomalies
 
 Given a badly designed table storing `employee(name, dept, dept_head, building)`:
 
@@ -1497,7 +1624,7 @@ Given a badly designed table storing `employee(name, dept, dept_head, building)`
 
 All three trace back to **duplicated data** created by FDs not based on the key.
 
-#### 2. Normal forms ladder
+## 2. Normal forms ladder
 
 ```
 1NF ⊃ 2NF ⊃ 3NF ⊃ BCNF ⊃ 4NF ⊃ 5NF
@@ -1511,7 +1638,7 @@ BCNF— every determinant is a candidate key
 
 **Memory hook:** "The key, the whole key, and nothing but the key — so help me Codd."
 
-#### 3. 1NF
+## 3. 1NF
 
 - Every attribute is **atomic** — single value, no arrays, no nested tables/JSON blobs (as a design principle).
 - Every tuple has the same attribute count.
@@ -1520,7 +1647,7 @@ BCNF— every determinant is a candidate key
 
 **Modern nuance (say this in interviews):** real systems *do* store `JSONB`/`ARRAY` columns for flexibility — that's denormalization by choice, not something normalization forbids for *all* data; it's a trade-off, but structures that are queried relationally should stay atomic.
 
-#### 4. 2NF — remove partial dependency
+## 4. 2NF — remove partial dependency
 
 **Partial dependency:** a non-prime attribute depends on only **part** of a composite key.
 
@@ -1529,7 +1656,7 @@ BCNF— every determinant is a candidate key
 
 **Fix:** split into `products(product_id, product_name, product_price)` and `order_items(order_id, product_id, qty)`.
 
-#### 5. 3NF — remove transitive dependency
+## 5. 3NF — remove transitive dependency
 
 **Transitive dependency:** non-prime attribute depends on a non-key attribute (X → Y → Z where neither X nor Y is a key of all, we have non-prime → non-prime chain off the key).
 
@@ -1538,10 +1665,10 @@ BCNF— every determinant is a candidate key
 
 **Fix:** split into `employee(emp_id, dept_id)` and `department(dept_id, dept_loc)`.
 
-##### Formal 3NF definition
+### Formal 3NF definition
 For every FD X → Y (non-trivial): X is a **superkey**, **OR** Y is a set of **prime** attributes. That escape hatch (prime attributes) is exactly why 3NF sometimes still has redundancy — which BCNF kills.
 
-#### 6. BCNF — tighten 3NF
+## 6. BCNF — tighten 3NF
 
 **Every determinant must be a candidate key.** No exceptions.
 
@@ -1558,13 +1685,13 @@ FD Instructor → Course: Instructor is not a superkey (course alone doesn't det
 
 The redundancy: each instructor-course pair repeats for every student → if an instructor teaches 2 courses, data duplicated. This is THE classic. I'll use it.
 
-##### BCNF vs 3NF
+### BCNF vs 3NF
 - BCNF is "3NF with no exception for prime attributes."
 - Every BCNF is 3NF; not vice versa.
 - **3NF decompositions guarantee dependency preservation + lossless join (always achievable via synthesis).** BCNF decompositions are always lossless but may **lose the ability to enforce some FDs without a join** — dependency preservation may be impossible.
 - In practice, we accept 3NF (BCNF isn't always dependency-preserving). MySQL docs historically, most OLTP: 3NF/BCNF wherever possible.
 
-#### 7. Summary table to recite
+## 7. Summary table to recite
 
 | Normal form | Removes | Condition |
 |---|---|---|
@@ -1573,7 +1700,7 @@ The redundancy: each instructor-course pair repeats for every student → if an 
 | 3NF | transitive dependency | every non-prime attr depends ONLY on the key (no non-key transitive chains) |
 | BCNF | remaining redundancy | every determinant is a candidate key |
 
-#### 8. Normalizing step-by-step (algorithm for interviews)
+## 8. Normalizing step-by-step (algorithm for interviews)
 
 ```
 Given R + set of FDs:
@@ -1585,22 +1712,26 @@ Given R + set of FDs:
 6. Verify each decomposition: lossless join (shared key) + dependency preservation.
 ```
 
-#### 9. Interview traps
+## 9. Interview traps
 
 **Q: Is every 3NF also 2NF?** Yes — 3NF ⇒ 2NF ⇒ 1NF.
 **Q: Can a table be in BCNF and still have anomalies?** Yes — the 4NF/5NF (multi-valued/join dependencies) handle the rest; e.g., a `(student, subject, activity)` table with MVDs.
 **Q: When do you skip BCNF?** When a dependency-preserving BCNF decomposition doesn't exist → stop at 3NF and enforce the FD with triggers/constraints + app logic.
 
-#### Exercises
+## Exercises
 
 1. Normalize `R(A,B,C,D,E)` to BCNF given `AB → C, C → D, D → E` (key {A,B}? — find it). Show each split.
 2. Show why `R(s,c,i)` with `(s,c)→i, i→c` is 3NF-but-not-BCNF, and exhibit the redundancy.
 3. Argue: "BCNF decomposition always preserves losslessness but not always dependencies" — give a counterexample where BCNF loses a dependency.
-### Decomposition — Lossless Join & Dependency Preservation
+---
+
+Decomposition — Lossless Join & Dependency Preservation
+
+# Decomposition — Lossless Join & Dependency Preservation
 
 When you normalize by splitting `R` into `R1, R2, ..., Rk`, the split must meet two properties or you've *made things worse*.
 
-#### 1. The two required properties
+## 1. The two required properties
 
 | Property | Meaning | Test |
 |---|---|---|
@@ -1609,7 +1740,7 @@ When you normalize by splitting `R` into `R1, R2, ..., Rk`, the split must meet 
 
 A decomposition that loses either property is a failed decomposition.
 
-#### 2. Lossless-join condition (binary rule)
+## 2. Lossless-join condition (binary rule)
 
 A decomposition of R into R1, R2 is lossless **iff** the common attribute set `R1 ∩ R2` is a **candidate key** of R1 or R2.
 
@@ -1620,13 +1751,13 @@ If neither, you can get spurious rows on join (Cartesian blowups).
 
 **Multi-way (Chase algorithm):** tableau + FD firing; if a row of all "a" values is achievable → lossless. (High value, asked less often.)
 
-#### 3. Dependency preservation (formal)
+## 3. Dependency preservation (formal)
 
 Let F be R's FDs and F1..Fk the projected FDs of R1..Rk. Decomposition preserves dependencies iff `(F1 ∪ ... ∪ Fk)⁺ = F⁺`.
 
 Intuition: if an FD's LHS attrs are split across tables, validating that FD requires a join every time — not "preserved."
 
-#### 4. 3NF synthesis → guarantees BOTH properties
+## 4. 3NF synthesis → guarantees BOTH properties
 
 Algorithm:
 1. Compute a **minimal cover / canonical cover** F_c of F.
@@ -1635,7 +1766,7 @@ Algorithm:
 4. Merge relations with identical keys.
 5. Result: **lossless + dependency-preserving, always in 3NF.**
 
-#### 5. BCNF decomposition via FDs (lossless only)
+## 5. BCNF decomposition via FDs (lossless only)
 
 Algorithm:
 1. While R not in BCNF: pick a violating FD `X → Y` (X not a superkey).
@@ -1644,7 +1775,7 @@ Algorithm:
 
 **Downside (the famous fact):** BCNF decomposition is always lossless but may **not be dependency-preserving**. Example below.
 
-#### 6. Illustrative walk-through
+## 6. Illustrative walk-through
 
 **R(A, B, C, D), F = { A → B, B → C, C → D }**, candidate key = {A}.
 
@@ -1660,7 +1791,7 @@ R(A,B,C), F = { AB → C, C → B }.
 - Dependency preserved? F1 = {C→B}, F2 = {none from AB→C — AB split}. Expected F = {AB→C, C→B}. AB→C is **LOST** — can't be checked in R1 or R2 alone. So BCNF here sacrifices dependency preservation.
 - Could we instead enforce AB→C with a join or a CHECK? Yes — this is the trade-off stated aloud in interviews.
 
-#### 7. When to stop
+## 7. When to stop
 
 | Goal | Target | Property |
 |---|---|---|
@@ -1669,7 +1800,7 @@ R(A,B,C), F = { AB → C, C → B }.
 
 Practical call: prefer 3NF/BCNF designs; if BCNF cannot preserve a critical FD, accept 3NF and enforce the FD with DB triggers or app constraints — don't sacrifice correctness for uber-normalization.
 
-#### 8. Interview one-liners
+## 8. Interview one-liners
 
 **Q: What makes a decomposition lossless?** The original relation can be reconstructed by natural joins without adding spurious tuples — guaranteed when a shared attribute is a key (binary case).
 
@@ -1677,16 +1808,20 @@ Practical call: prefer 3NF/BCNF designs; if BCNF cannot preserve a critical FD, 
 
 **Q: Difference between normalized and denormalized storage?** Normalized = split to kill redundancy; denormalized = deliberately merge/cache duplicates (reports, read-heavy apps) trading writes/integrity for read speed.
 
-#### Exercises
+## Exercises
 
 1. Chase-check a 3-way decomposition of `R(A,B,C,D,E,G)` — implement ordering to test if it's lossless.
 2. Verify `R(A,B,C), F={AB→C, C→B}` decomposition example by hand (both properties).
 3. Design a read-heavy reporting table that deliberately denormalizes; defend the redundancy vs join cost.
-### ER Modeling & Schema Design
+---
+
+ER Modeling & Schema Design
+
+# ER Modeling & Schema Design
 
 ER diagrams translate real-world requirements into relations. Interviewers often ask, "Design the schema for X" — this is your toolkit.
 
-#### 1. ER model basics
+## 1. ER model basics
 
 | Component | Box/symbol | Description |
 |---|---|---|
@@ -1697,7 +1832,7 @@ ER diagrams translate real-world requirements into relations. Interviewers often
 - **Entity set** = collection of like entities (→ table). **Attribute values** = columns.
 - **Weak entity**: no key of its own (OrderItem depends on Order) — identified via owner + partial key.
 
-#### 2. Cardinality & participation
+## 2. Cardinality & participation
 
 | Cardinality | Meaning | Example |
 |---|---|---|
@@ -1712,7 +1847,7 @@ ER diagrams translate real-world requirements into relations. Interviewers often
 
 Participation: **total** (every entity participates — FK NOT NULL) vs **partial** (nullable FK). Weak entities always depend on a total relationship.
 
-#### 3. Schema design methodology (say this out loud)
+## 3. Schema design methodology (say this out loud)
 
 ```
 1. Identify entities (nouns) and relationships (verbs).
@@ -1725,7 +1860,7 @@ Participation: **total** (every entity participates — FK NOT NULL) vs **partia
 8. Migration + backfill plan later; versioned schema changes.
 ```
 
-#### 4. Example: e-commerce schema sketch
+## 4. Example: e-commerce schema sketch
 
 ```sql
 customers(customer_id PK, email UQ, name, created_at);
@@ -1737,7 +1872,7 @@ order_items(order_id FK, product_id FK, qty, price_snapshot, PK(order_id, produc
 - `order_items` = junction table for M:N + snapshot price (historical accuracy).
 - `total` on orders = controlled denormalization (avoid recompute) — justify it.
 
-#### 5. Modeling anti-patterns to name-check
+## 5. Modeling anti-patterns to name-check
 
 | Anti-pattern | Problem | Fix |
 |---|---|---|
@@ -1748,7 +1883,7 @@ order_items(order_id FK, product_id FK, qty, price_snapshot, PK(order_id, produc
 | Redundant aggregates (fail to update) | drift | compute on write via txn/triggers or at read |
 | `Email/text as PK` | fragility, size, changing | surrogate id + unique constraint |
 
-#### 6. Interview design questions (practice list)
+## 6. Interview design questions (practice list)
 
 1. Design a **social feed** (users, posts, follows, likes) — mention fan-out/caching/denormalization.
 2. Design a **messaging system** (1:1 chats, group chat, read receipts) — highlight indexes on (receiver_id, created_at).
@@ -1758,16 +1893,20 @@ order_items(order_id FK, product_id FK, qty, price_snapshot, PK(order_id, produc
 
 Each: talk about keys, FKs, indexes, where you'd add partial/covering indexes, constraints, and how you'd scale later (sharding key choice).
 
-#### Exercises
+## Exercises
 
 1. Draw ER + write DDL for a **library**: books, authors (M:N), members, loans (weak?). Add CHECKs and FK actions.
 2. Convert a denormalized `sales(year, month, region, sales_rep, amount)` into normalized form; state the normal form achieved.
 3. Defend adding `orders.total` (denormalized) vs computing from items — address integrity.
-### Schema & Data Model Design — Interview Cases
+---
+
+Schema & Data Model Design — Interview Cases
+
+# Schema & Data Model Design — Interview Cases
 
 Worked examples in the exact order interviewers expect: requirements → entities → DDL → indexes → hot-path denormalization → scaling. Practice speaking these out loud.
 
-#### Case 1 — Ride-hailing (Uber-style) core
+## Case 1 — Ride-hailing (Uber-style) core
 
 **Requirements:** riders, drivers, rides with status transitions, real-time matching, ride history for both sides, surge pricing snapshot per ride, ratings.
 
@@ -1791,7 +1930,7 @@ CREATE INDEX idx_rides_status_time ON rides (status, requested_at) WHERE status 
 - Surge multiplier is **snapshotted into the ride row** — never computed at invoice time (historical accuracy).
 - Balance: rider/driver query history on `(entity_id, time)` composite indexes.
 
-#### Case 2 — Messaging (WhatsApp-style)
+## Case 2 — Messaging (WhatsApp-style)
 
 **Requirements:** 1:1 + group chats, messages, read receipts, last-seen, offline delivery.
 
@@ -1810,7 +1949,7 @@ CREATE INDEX idx_messages_thread ON messages (thread_id, msg_id DESC);
 - **last_read_message_id** denormalized on the membership row = O(1) unread computation; dedupe relies on the composite PK.
 - Scaling: partition/archive older messages (`pg_partman`) to keep hot index small.
 
-#### Case 3 — E-commerce order flow (consistency + concurrency)
+## Case 3 — E-commerce order flow (consistency + concurrency)
 
 **Requirements:** inventory reserve at checkout, order totals, price snapshot, cart.
 
@@ -1832,18 +1971,18 @@ COMMIT;
 - `FOR UPDATE` beats optimistic retry for hot inventory; for high-contention items, cache a counter with Redis SETNX + reconciliation.
 - **Total on orders** is denormalized against `order_items` — justify (read perf), then defend integrity (recompute job).
 
-#### Case 4 — Multi-tenant SaaS
+## Case 4 — Multi-tenant SaaS
 
 - Every table gets `tenant_id`; **composite PK leading with tenant_id**; all hot queries filter tenant.
 - Index rule: `(tenant_id, ...)` prefix so scans partition per tenant.
 - Choice: shared-schema + row-level tenant filtering vs schema-per-tenant vs DB-per-tenant — say trade-offs (isolation/ops cost vs shared cost/sharing).
 
-#### Case 5 — Analytics / events (append-heavy)
+## Case 5 — Analytics / events (append-heavy)
 
 - **Timeseries table** → BRIN index or partition by month; avoid HOT bloat; `PARTITION BY RANGE(created_at)`.
 - **Materialized rollups** for dashboard aggregates; refresh cadence > freshness requirements.
 
-#### The universal design rubric (recite in every answer)
+## The universal design rubric (recite in every answer)
 
 ```
 1. Requirements → concrete entities + relationships.
@@ -1854,17 +1993,16 @@ COMMIT;
 6. Scale: read replicas → cache → shard key; WHEN and WHY.
 ```
 
-#### Exercise: take any prompt ("design a food-delivery schema", "design a ticketing system") and run the rubric end-to-end into DDL + 3 indexes + 1 denormalization + 1 scaling note.
-
+## Exercise: take any prompt ("design a food-delivery schema", "design a ticketing system") and run the rubric end-to-end into DDL + 3 indexes + 1 denormalization + 1 scaling note.
 ---
 
-## 04 · Transactions & Concurrency
+Transactions & ACID — The Foundation
 
-### Transactions & ACID — The Foundation
+# Transactions & ACID — The Foundation
 
 Every concurrency-control question ultimately hangs off ACID. Know the four properties coldly and what breaks them.
 
-#### 1. What is a transaction?
+## 1. What is a transaction?
 
 A **transaction** is a logical unit of work — a sequence of operations (reads/writes) executed atomically w.r.t. the database. It's all-or-nothing.
 
@@ -1876,7 +2014,7 @@ Active → Partially Committed → Committed
 ```
 Active: executing. Partially committed: final statement done, before commit. Committed: changes durable. Failed/Aborted: rolled back.
 
-#### 2. ACID — say it with the consequences
+## 2. ACID — say it with the consequences
 
 | Property | Meaning | Violating it causes |
 |---|---|---|
@@ -1887,18 +2025,18 @@ Active: executing. Partially committed: final statement done, before commit. Com
 
 **Interview shift:** *Consistency* here is the DB-specific property (from one valid state to another). *Consistency* in **CAP** means "every replica returns the same value" — different concept. Explicitly disambiguate when asked.
 
-#### 3. Atomicity & durability — how they're implemented
+## 3. Atomicity & durability — how they're implemented
 
 - **Atomicity** ← **UNDO log** (rollback info), shadow paging, or MVCC (old versions kept).
 - **Durability** ← **REDO log** (WAL), force flush at commit (fsync).
 
 The **Write-Ahead Logging (WAL)** rule: log records for a change must reach stable storage **before** the data page is modified (`log-before-data`). Crash recovery replays REDO for committed and rolls UNDO for uncommitted.
 
-#### 4. Consistency — an ACID slice
+## 4. Consistency — an ACID slice
 
 DB-level consistency = every committed txn leaves DB satisfying all constraints (FKs, CHECKs, triggers, invariants) — the DBMS (not the app) enforces the C slice. The app supplies business consistency.
 
-#### 5. Isolation — the four read anomalies (memorize the table)
+## 5. Isolation — the four read anomalies (memorize the table)
 
 | Anomaly | Definition | Example |
 |---|---|---|
@@ -1909,12 +2047,12 @@ DB-level consistency = every committed txn leaves DB satisfying all constraints 
 
 Isolation levels trade these off (dedicated doc). The **serializable** level eliminates all.
 
-#### 6. ACID in the real world
+## 6. ACID in the real world
 
 - **"ACID vs BASE"** is really "OLTP relational vs NoSQL/distributed" — rate-limiting the hype: ACID today exists in distributed SQL as well.
 - **Distributed transactions:** implement ACID across nodes via **2-phase commit (2PC)**, or accept narrower guarantees (Saga pattern, subscribe to local ACID per service — see NoSQL docs).
 
-#### 7. Interview Q&A
+## 7. Interview Q&A
 
 **Q: Does a transaction with only SELECTs matter?** Snapshot/isolation semantics still apply — repeatable read/serializable gives you a stable view.
 
@@ -1924,23 +2062,27 @@ Isolation levels trade these off (dedicated doc). The **serializable** level eli
 
 **Q: What happens at crash if a txn was Partially Committed?** Redo log for committed transactions re-applied; everything uncommitted rolled back.
 
-#### Exercises
+## Exercises
 
 1. Hand-simulate a **lost update** on `UPDATE accounts SET balance = balance - 100` run by two sessions at READ UNCOMMITTED.
 2. Explain how a system that wrote data pages *before* their log records could lose durability.
 3. Give a real scenario each for dirty read, phantom, non-repeatable read.
-### Schedules & Serializability — The Core Theory
+---
+
+Schedules & Serializability — The Core Theory
+
+# Schedules & Serializability — The Core Theory
 
 The most-asked DBMS theory topic: **serializability**. Nail the precedence graph and you're set.
 
-#### 1. What is a schedule?
+## 1. What is a schedule?
 
 A **schedule** = interleaved order of operations from multiple transactions as actually executed.
 
 - Given transactions each with ops, a schedule lists ops in execution order preserving each txn's internal order.
 - **Serial schedule:** no interleaving — each txn runs to completion before the next. Always correct (by definition of txn atomicity) but zero concurrency.
 
-#### 2. Serializability relation (one-line answer)
+## 2. Serializability relation (one-line answer)
 
 A schedule is **serializable** if it is **equivalent to some serial schedule** — i.e., its result could have been obtained by running the transactions one at a time. Serializable = safe, even if interleaved.
 
@@ -1950,7 +2092,7 @@ Two flavors of equivalence:
 
 The practically tested one is **conflict equivalence** → **conflict-serializable**.
 
-#### 3. Conflict definition
+## 3. Conflict definition
 
 Two operations **conflict** if they:
 - belong to **different transactions**,
@@ -1959,7 +2101,7 @@ Two operations **conflict** if they:
 
 So the conflict pairs for item X: (read, write), (write, read), (write, write). Two reads never conflict.
 
-#### 4. Conflict equivalence & serializability
+## 4. Conflict equivalence & serializability
 
 Two schedules S1, S2 are **conflict-equivalent** if they order their conflicting operation pairs in the **same order**.
 
@@ -1967,7 +2109,7 @@ Two schedules S1, S2 are **conflict-equivalent** if they order their conflicting
 - **Precedence graph (serialization graph)**: nodes = transactions; edge `Ti → Tj` if Ti has a conflicting op on X that precedes Tj's conflicting op on X.
 - **S is conflict-serializable ⇔ precedence graph is acyclic.**
 
-##### Example
+### Example
 ```
 T1: R(A) W(A) R(B) W(B)
 T2:      R(A)       W(A)
@@ -1976,7 +2118,7 @@ Conflicts on A: T1→T2 (T1.R(A) before T2.R(A)? both reads don't conflict). Ops
 So edges T2→T1 and T1→T2 → CYCLE → NOT conflict-serializable.
 ```
 
-#### 5. View serializability (the harder level)
+## 5. View serializability (the harder level)
 
 S1 view-equivalent to S2 if:
 1. If txn reads an initial value of X, same in both.
@@ -1986,7 +2128,7 @@ S1 view-equivalent to S2 if:
 - A schedule that is (conflict-serializable ⇒ view-serializable) but **not** vice versa (there are view-serializable yet not conflict-serializable schedules — involves "blind writes").
 - Used by **MVCC** engines to justify more permissive schedules.
 
-#### 6. Clean relationship ladder to state in interviews
+## 6. Clean relationship ladder to state in interviews
 
 ```
 Serial schedules ⊂ conflict-serializable schedules ⊂ view-serializable schedules ⊂ all schedules
@@ -1994,13 +2136,13 @@ Serial schedules ⊂ conflict-serializable schedules ⊂ view-serializable sched
 
 Why view is broader: a schedule with blind writes (write data you never read) can be view-equivalent to a serial one while having a precedence-graph cycle.
 
-#### 7. How concurrency control guarantees serializability
+## 7. How concurrency control guarantees serializability
 
 - **Locking (2PL):** produces only conflict-serializable schedules (when locks held to commit).
 - **Timestamp ordering (TO):** equivalent views for serializable if carefully done; mostly yields conflict-serializable scheduling via timestamps.
 - **MVCC:** classic MVCC schedules contend to be serializable under snapshot isolation *doesn't* guarantee (except true serializable engines like PostgreSQL's SERIALIZABLE via SSI).
 
-#### 8. Q&A they'll ask
+## 8. Q&A they'll ask
 
 **Q: When is a schedule serializable?** It has an equivalent serial schedule — checked via acyclic precedence graph (conflict version).
 
@@ -2008,16 +2150,20 @@ Why view is broader: a schedule with blind writes (write data you never read) ca
 
 **Q: Can two schedules produce the same final result but still not be conflict-serializable?** Yes (result equivalence ≠ conflict equivalence) — that's why we define equivalence via conflicts/views, not just results.
 
-#### Exercises
+## Exercises
 
 1. Given T1: R(A),W(A),R(B),W(B); T2: R(B),W(B),R(A),W(A) — construct 2 serializable and 1 non-serializable interleaving; draw precedence graphs.
 2. Prove: conflict-serializable ⇒ view-serializable (sketch).
 3. Find a view-serializable-but-not-conflict-serializable schedule (requires blind write) and convince yourself why it passes view tests.
-### Concurrency Control — Locking, 2PL, Timestamp Ordering, MVCC
+---
+
+Concurrency Control — Locking, 2PL, Timestamp Ordering, MVCC
+
+# Concurrency Control — Locking, 2PL, Timestamp Ordering, MVCC
 
 How databases actually enforce serializability. Four big protocols; know the trade-offs for each.
 
-#### 1. Lock basics
+## 1. Lock basics
 
 - **Shared (S) lock** — allows read; multiple S OK; blocks Write.
 - **Exclusive (X) lock** — allows read+write; blocks everything else.
@@ -2030,7 +2176,7 @@ How databases actually enforce serializability. Four big protocols; know the tra
 
 - **Granularity:** row → page → table → database. Coarser = less concurrency, cheaper. **Multi-granularity locking** uses intention locks (IS, IX, SIX) so a txn can lock a subtree efficiently.
 
-#### 2. Two-Phase Locking (2PL)
+## 2. Two-Phase Locking (2PL)
 
 Enforces conflict-serializable schedules:
 - **Growing phase** — acquire locks; cannot release any.
@@ -2038,7 +2184,7 @@ Enforces conflict-serializable schedules:
 
 **The statement to recite:** 2PL is a *sufficient* condition to guarantee conflict-serializability. (The lock order forces every pair of conflicting operations to follow one linearizable order → precedence graph acyclic.)
 
-#### 3. 2PL variants
+## 3. 2PL variants
 
 | Variant | Rule | Effect |
 |---|---|---|
@@ -2050,7 +2196,7 @@ Enforces conflict-serializable schedules:
 
 A txn can also **upgrade** a read lock to a write lock (same txn) — but two txns upgrading a shared lock toward each other is a classic deadlock.
 
-#### 4. Deadlock
+## 4. Deadlock
 
 **Four necessary conditions:** mutual exclusion, hold-and-wait, no preemption, circular wait.
 
@@ -2064,7 +2210,7 @@ Handling strategies:
 
 Deadlock detection requires a cycle detector + a victim selection policy (abort txn that consumed least work / youngest).
 
-#### 5. Timestamp Ordering (TO)
+## 5. Timestamp Ordering (TO)
 
 Assign each txn a unique timestamp; enforce serial order = timestamp order. On every op compare against **W-TS(x)** (latest writer) and **R-TS(x)** (latest reader):
 
@@ -2074,7 +2220,7 @@ Assign each txn a unique timestamp; enforce serial order = timestamp order. On e
 
 **Trade-off:** no deadlocks, no locking, but **many aborts/restarts**; starvation possible. Mostly academic; databases prefer locking + MVCC.
 
-#### 6. MVCC — what every production engine uses
+## 6. MVCC — what every production engine uses
 
 **Idea:** writes create a new **version**; readers see the version committed as of their snapshot. So **readers never block writers, writers never block readers**.
 
@@ -2086,7 +2232,7 @@ Assign each txn a unique timestamp; enforce serial order = timestamp order. On e
 
 **Why MVCC wins in interviews:** most relational DBs (PostgreSQL, MySQL InnoDB, Oracle) default to a flavor of MVCC + strict-2PL-style write locking for correctness-critical ops.
 
-#### 7. Comparison table
+## 7. Comparison table
 
 | Protocol | Serializable? | Blocking? | Deadlocks? | Reads blocked by writes? |
 |---|---|---|---|---|
@@ -2095,7 +2241,7 @@ Assign each txn a unique timestamp; enforce serial order = timestamp order. On e
 | MVCC / SI | not by default | no | rare | **no** |
 | MVCC + SSI | yes | minimal | rare | **no** |
 
-#### 8. Rapid-fire
+## 8. Rapid-fire
 
 **Q: Why do most DBs use strict 2PL for writes?** It's correct, simple, and prevents cascading aborts/dirty reads; MVCC adds read performance on top.
 
@@ -2103,16 +2249,20 @@ Assign each txn a unique timestamp; enforce serial order = timestamp order. On e
 
 **Q: What is intention/exclusive (IX) lock key for?** Multi-granularity locking — a txn signals it intends to lock children, so a parent-level exclusive lock can detect conflicts without walking children.
 
-#### Exercises
+## Exercises
 
 1. Create an interleaving of T1: write(A), T2: read(A) where strict 2PL aborts T2 or reorders vs plain 2PL letting T2 read dirty data. Explain.
 2. Apply timestamp ordering to T1(ts=5): W(A), T2(ts=7): R(A) — which aborts and why.
 3. Give a **write-skew** scenario that breaks serializability under snapshot isolation, and the sequence PostgreSQL's SSI detects/aborts.
-### Isolation Levels — the Full Matrix
+---
+
+Isolation Levels — the Full Matrix
+
+# Isolation Levels — the Full Matrix
 
 The #1 "what do you actually know" question. Say the definitions, the anomaly table, then the default-per-Engine row.
 
-#### 1. The four standard levels (SQL standard)
+## 1. The four standard levels (SQL standard)
 
 | Level | Dirty read | Non-repeatable read | Phantom | Lost update |
 |---|---|---|---|---|
@@ -2125,13 +2275,13 @@ The #1 "what do you actually know" question. Say the definitions, the anomaly ta
 
 \* Lost update CAN still happen at READ COMMITTED even though dirty reads are blocked (two txns read the same value then both write — a write-write conflict not a read anomaly). Prevention requires row locks (`SELECT ... FOR UPDATE`) or atomic `UPDATE ... SET x = x + 1`.
 
-##### Definitions (recit):
+### Definitions (recit):
 - **READ UNCOMMITTED:** sees uncommitted changes from other txns.
 - **READ COMMITTED:** sees only committed data at statement start; each statement gets a fresh snapshot.
 - **REPEATABLE READ:** the same row reads identical across the whole txn (snapshot taken at txn start).
 - **SERIALIZABLE:** as if txns ran one after another — no anomalies, but lowest concurrency / highest abort rate.
 
-#### 2. Implementation in engines
+## 2. Implementation in engines
 
 | Engine | Default | Mechanism |
 |---|---|---|
@@ -2141,13 +2291,13 @@ The #1 "what do you actually know" question. Say the definitions, the anomaly ta
 | SQL Server | READ COMMITTED | row versioning (RCSI optional) else locking; `READ_COMMITTED_SNAPSHOT ON` |
 | SQLite | SERIALIZABLE (default) | database-level write lock → trivially serial |
 
-#### 3. What PostgreSQL's READ COMMITTED does exactly
+## 3. What PostgreSQL's READ COMMITTED does exactly
 
 - Each statement in the txn sees a **fresh snapshot** of committed data (statement-level snapshot, `snapshot.xmin`).
 - If another txn commits a change between your two SELECTs → you see the new value → non-repeatable read possible.
 - But ever-committed-only: **you can never see a dirty (uncommitted) value regardless of level**; at READ UNCOMMITTED PG silently behaves like READ COMMITTED.
 
-#### 4. The anomalies — exact examples
+## 4. The anomalies — exact examples
 
 **Dirty read (prevented at >= READ COMMITTED):**
 ```
@@ -2171,7 +2321,7 @@ T1: SELECT * FROM orders WHERE amount > 100;   -- 4 rows -> phantom
 ```
 Note: with MVCC snapshot, PG REPEATABLE READ won't see the new row either (its snapshot is fixed) — so "phantoms" phrasing matters per engine.
 
-#### 5. Choosing isolation (real advice)
+## 5. Choosing isolation (real advice)
 
 - **Default hygiene:** keep engine default; wrap multi-statement consistency needs explicitly.
 - **Read-heavy reporting:** REPEATABLE READ / snapshot = stable, cheap reads.
@@ -2179,7 +2329,7 @@ Note: with MVCC snapshot, PG REPEATABLE READ won't see the new row either (its s
 - **High-write OLTP:** READ COMMITTED (PG) to avoid aborts/thrashing; handle retries.
 - Optimistic vs pessimistic: SERIALIZABLE retries on serialization failure; FOR UPDATE gives deterministic waits.
 
-#### 6. `SELECT ... FOR UPDATE` — the lost-update killer
+## 6. `SELECT ... FOR UPDATE` — the lost-update killer
 
 ```sql
 BEGIN;
@@ -2192,7 +2342,7 @@ Concurrent txn on the same row blocks until COMMIT — a serialized read-modify-
 
 PostgreSQL also has `FOR SHARE` (weak), `SKIP LOCKED` (queue jobs!), `NOWAIT` — great interview material.
 
-#### 7. Interview Q&A
+## 7. Interview Q&A
 
 **Q: Why is READ COMMITTED the default in PG but REPEATABLE READ in MySQL?** PG MVCC is statement-level cheap snapshots for throughput; InnoDB historically defaulted RR with gap locks for cross-statement consistency — both are defensible; the real answer is "historical + what protects their customer workloads best."
 
@@ -2200,29 +2350,33 @@ PostgreSQL also has `FOR SHARE` (weak), `SKIP LOCKED` (queue jobs!), `NOWAIT` �
 
 **Q: Serial vs Serializable?** Serializable = schedule equivalent to SOME serial order; truly serial = literally no interleaving.
 
-#### Exercises
+## Exercises
 
 1. For each of 4 anomalies, state the minimum isolation that prevents it, per PG vs InnoDB.
 2. Explain why read deadlocks are rare with MVCC and why write deadlocks still happen.
 3. Sketch a write-skew example and state which isolation level you must pick to stop it.
-### Crash Recovery — WAL, Logging, Checkpoints, ARIES
+---
+
+Crash Recovery — WAL, Logging, Checkpoints, ARIES
+
+# Crash Recovery — WAL, Logging, Checkpoints, ARIES
 
 "How does a DB survive a power loss?" This is where experienced interviewers seperate candidates.
 
-#### 1. The buffer pool problem
+## 1. The buffer pool problem
 
 DBMS keeps hot pages in a **buffer pool** (RAM). Dirty pages are flushed to disk lazily (per LRU/free-list pressure). If the machine dies mid-flight, **some committed transactions' changes may still be only in RAM** → must be re-applied — and uncommitted changes may have been flushed → must be undone.
 
 Solution: **a write-ahead log (WAL)** — an append-only log of every change, written to stable storage *before* the data page is written/before COMMIT returns.
 
-#### 2. WAL invariants (say verbatim)
+## 2. WAL invariants (say verbatim)
 
 1. **Log-before-data:** the log record for a change reaches stable storage before the corresponding data page is modified/flushed.
 2. Durability via **flush-at-commit:** COMMIT succeeds only after the txn's log records are flushed (fsync); ensures the commit survives crashes.
 
 This guarantees we can RE-DO committed txns and UNDO uncommitted txns after crash.
 
-#### 3. Steal / No-force (the four buffer-pool policies)
+## 3. Steal / No-force (the four buffer-pool policies)
 
 | Policy | Definition |
 |---|---|
@@ -2233,7 +2387,7 @@ This guarantees we can RE-DO committed txns and UNDO uncommitted txns after cras
 
 Real engines: **STEAL + NO-FORCE** — the most flexible → restore requires BOTH undo (uncommitted) and redo (committed-but-not-flushed). That's exactly what ARIES handles.
 
-#### 4. Log record anatomy
+## 4. Log record anatomy
 
 ```
 <LSN, txn_id, prevLSN, type, page_id, before_image, after_image>
@@ -2242,7 +2396,7 @@ Real engines: **STEAL + NO-FORCE** — the most flexible → restore requires BO
 - Record types: UPDATE, INSERT, DELETE, COMMIT, ABORT, COMPENSATION (CLR), BEGIN, END.
 - **before-image** enables undo; **after-image** enables redo.
 
-#### 5. The crash recovery algorithm (ARIES)
+## 5. The crash recovery algorithm (ARIES)
 
 **Algorithm for Recovery and Isolation Exploiting Semantics** — the industry standard (postgres, db2, sql server flavors).
 
@@ -2264,20 +2418,20 @@ Phase 3 — UNDO (reverse history):
 
 **Why CLRs matter (a bulletproof interview answer):** if the system crashes *during* UNDO, on restart you skip already-undone ops because CLRs were appended — the log is redoable, undo isn't redone, no double-undo corruption.
 
-#### 6. Checkpoints — shorter recovery
+## 6. Checkpoints — shorter recovery
 
 A checkpoint flushes dirty pages and records the oldest active txn so ANALYSIS doesn't scan the whole log.
 
 - **Fuzzy checkpoint (modern):** doesn't block writes — records set of dirty pages and log position; analysis plus per-page `pageLSN` picks up where it must.
 - With an aggressive checkpointing policy, crash recovery restarts in a bounded time; without, restart time grows with log length.
 
-#### 7. fsync, group commit, and durability tuning
+## 7. fsync, group commit, and durability tuning
 
 - `commit` = fsync to WAL (a real `fsync()` or `fdatasync`).
 - **Group commit:** many txns flushes batched in one fsync — huge throughput win, standard in PG (`synchronous_commit`).
 - `synchronous_commit = off` (PG) / `innodb_flush_log_at_trx_commit = 0/2` (MySQL): trade durability for throughput. Know the knob names for credibility.
 
-#### 8. Neural Q&A
+## 8. Neural Q&A
 
 **Q: Why does a DB write a log instead of writing pages directly?** Sequential log writes are faster than random page writes (also helps replication); log is the authoritative audit of change order, enabling redo/undo independently of page flush timing.
 
@@ -2287,21 +2441,20 @@ A checkpoint flushes dirty pages and records the oldest active txn so ANALYSIS d
 
 **Q: UNDO applied to a page that was STEAL'd to disk?** Same — before-image restore; CLRs keep it idempotent.
 
-#### Exercises
+## Exercises
 
 1. For a STEAL+NO-FORCE DB, walk: T1 writes page P (log), P flushed, T1 aborts, crash before COMMIT. What phases recover each part?
 2. Why is the log flushed at COMMIT but data pages can wait?
 3. Explain how a fuzzy checkpoint bounds ANALYSIS time when the unclean shutdown happens at month-long uptime.
-
 ---
 
-## 05 · Storage, Indexing & Query Optimization
+Storage Structures — file organization, pages, records
 
-### Storage Structures — file organization, pages, records
+# Storage Structures — file organization, pages, records
 
 Data doesn't live in tables — it lives in **files of fixed-size pages** inside the buffer pool. Grounding this wins "low-level DB" questions.
 
-#### 1. File organization models
+## 1. File organization models
 
 | Model | Layout | Read pattern | Best for |
 |---|---|---|---|
@@ -2312,7 +2465,7 @@ Data doesn't live in tables — it lives in **files of fixed-size pages** inside
 
 Heaps are the default base table in Postgres; InnoDB tables are **clustered by PK** (index-organized).
 
-#### 2. Pages (8KB in Postgres/InnoDB classic)
+## 2. Pages (8KB in Postgres/InnoDB classic)
 
 ```
 [ Page header (LSN, checksum, free-space pointer) | slot array | free space | tuple data ]
@@ -2321,20 +2474,20 @@ Heaps are the default base table in Postgres; InnoDB tables are **clustered by P
 - A **page ID** = file id + block offset → 64-bit physical address; every row has a **tuple identifier** (Postgres `ctid = (page, offset)`).
 - **Checksums** (PG `page_checksum`) detect corruption (that's your "how does the DB detect a torn write" answer).
 
-#### 3. Buffer pool (cache) essentials
+## 3. Buffer pool (cache) essentials
 
 - Managed pages by **replacement policy**: LRU (good for OLTP point reads), LRU-k, clock. Slightly different: `shared_buffers` (PG) vs InnoDB `innodb_buffer_pool_size`.
 - Flush order interplay with WAL = recovery doc: dirty pages are flushed lazily, changes are durable via log.
 - Why 8KB? trade-off between I/O amplification and internal fragmentation. Interviewers sometimes ask "why not 4MB pages" → more space fragmentation, wasted reads for point lookups.
 
-#### 4. Row storage details (say these precisely)
+## 4. Row storage details (say these precisely)
 
 - **Fixed vs variable-length columns:** in Postgres a row is a heap tuple — fixed headers `t_xmin/t_xmax/t_ctid` (MVCC visibility) + var-length by value.
 - **TOAST / overflow** (Postgres): big values (>2KB rule of thumb) move to separate TOAST table; main row keeps a pointer. That's why `SELECT big_col` is slower than `SELECT pk_only` even in one table.
 - InnoDB records are stored inside the **clustered index leaf** — the table IS the index.
 - **Compression** sits atop storage (PG `pg_compression`, zstd), orthogonal to schema.
 
-#### 5. RAID & disk latency interviewing facts
+## 5. RAID & disk latency interviewing facts
 
 | Level | What | Use |
 |---|---|---|
@@ -2347,22 +2500,26 @@ Heaps are the default base table in Postgres; InnoDB tables are **clustered by P
 
 Databases exploit this: keep hot rows in buffer pool, sequentially append WAL (sequential SSD writes >> random), group commits.
 
-#### 6. Q&A
+## 6. Q&A
 
 **Q: Heap vs index-organized — when is heap better?** Heap tables don't pay the read-modify-write cost of moving rows on secondary index updates (InnoDB's secondary indexes reference PK, so PK updates move rows physically); heap + independent secondary indexes (Postgres) shines on heavy ad-hoc workloads.
 
 **Q: Why did Postgres default to 8KB pages?** Balance between I/O efficiency and memory slot granularity; page size recompiles the server (16/32KB allowed) but changes slot/TOAST trade-offs.
 
-#### Exercises
+## Exercises
 
 1. Explain why a full table scan reads every page even if you `SELECT 1 row` (maybe not — index/sequential scan explained in indexing doc).
 2. Render the slotted-page layout for a page with 3 rows after one update grew a row's size.
 3. Argue whether RAID 1 or RAID 10 fits a WAL-first write-heavy DB.
-### Indexing Deep-Dive — clustered, covering, and "why is it slow?"
+---
+
+Indexing Deep-Dive — clustered, covering, and "why is it slow?"
+
+# Indexing Deep-Dive — clustered, covering, and "why is it slow?"
 
 The make-or-break performance topic. Understand the *shapes*, then the *costs*.
 
-#### 1. Why indexing speeds queries
+## 1. Why indexing speeds queries
 
 An index is a **sorted structure on (key, pointer)** — it turns a table scan (read every page) into a **seek** (log n node hops for B+tree) or a **hash hit** (O(1)), fetching only the needed page(s).
 
@@ -2373,7 +2530,7 @@ flowchart LR
     O -->|Has index| IDX["idx_emp_dept: B+tree seek"] --> ROW["fetch matching heap pages"]
 ```
 
-#### 2. The four index facts to recite
+## 2. The four index facts to recite
 
 | Fact | Meaning |
 |---|---|
@@ -2382,7 +2539,7 @@ flowchart LR
 | More indexes ≠ better | each has a maintenance cost; keep only what queries use |
 | Optimizer decides | an index existing doesn't mean it's *used* |
 
-#### 3. Clustered vs non-clustered
+## 3. Clustered vs non-clustered
 
 | | Clustered | Non-clustered |
 |---|---|---|
@@ -2396,7 +2553,7 @@ flowchart LR
 - In InnoDB, secondary index lookups point to the **PK**, so a query needing columns not in the secondary index does 2 index lookups (the "index scan + lookup" pattern).
 - In Postgres, updating secondary-indexed columns in a heap does NOT move rows (heap has stable ctid) — but H,OTHERTABLE the row can still move on VACUUM/HOT.
 
-#### 4. When the optimizer does NOT use the index (top answers)
+## 4. When the optimizer does NOT use the index (top answers)
 
 1. **Selectivity too low** — you're asking for >5–10% of rows; a seq scan wins (why "index on gender" is useless).
 2. **Query not index-sargable** — function on the column: `WHERE salary + 100 > 500` or `WHERE extract(year from hire_date) = 2020` → unindexed expression (Postgres *function/expression indexes* can fix).
@@ -2405,7 +2562,7 @@ flowchart LR
 5. **Frequent UPDATE of indexed cols** → index-maintenance cost makes optimizer pick scan for small tables.
 6. **Small tables** — the index itself costs a read; optimizer may skip (very small pages fits one block).
 
-#### 5. Covered (covering) indexes & index-only scans
+## 5. Covered (covering) indexes & index-only scans
 
 If **all** columns a query needs are **inside the index itself**, no table fetch needed:
 
@@ -2417,20 +2574,20 @@ SELECT dept_id, salary FROM employees WHERE dept_id = 1;  -- reads only the inde
 - MySQL: `covering index` = `(a, b)` for query selecting `a, b`.
 - It's a deliberate **denormalization**: trade write cost + index size for fast reads.
 
-#### 6. Composite index order matters
+## 6. Composite index order matters
 
 For `CREATE INDEX i ON t (a, b, c)`:
 - Equality filters on `a` + range on `b` work great; range on `b` + equal `c` does NOT (range breaks the prefix).
 - Rule: **equality columns first, range column last**. Given `WHERE a=1 AND b>5`, `(a,b)` beats `(b,a)`.
 
-#### 7. Partial indexes (the power tool)
+## 7. Partial indexes (the power tool)
 
 ```sql
 CREATE INDEX idx_active_orders ON orders (created_at) WHERE status = 'ACTIVE';
 ```
 Most queries touch a small hot subset → index is tiny → hot path fast. Postgres strength; MySQL doesn't have partial (use generated columns).
 
-#### 8. Unusual index types per engine
+## 8. Unusual index types per engine
 
 - **GIN** (Postgres): inverted index — arrays, JSONB `@>` containment, FTS tsvectors.
 - **GiST:** geometric/range types.
@@ -2438,7 +2595,7 @@ Most queries touch a small hot subset → index is tiny → hot path fast. Postg
 - **MySQL:** FULLTEXT for text; no GIN/GiST equivalents (JSON indexes via virtual columns).
 - Hash indexes: point lookups only, mostly legacy except in-memory systems.
 
-#### 9. The 60-second tuning conversation
+## 9. The 60-second tuning conversation
 
 ```
 "Slow query? 
@@ -2449,7 +2606,7 @@ Most queries touch a small hot subset → index is tiny → hot path fast. Postg
 5) If still slow: statistics (`ANALYZE`), vacuum bloat, partitioning the hot table."
 ```
 
-#### 10. Interview Q&A
+## 10. Interview Q&A
 
 **Q: Difference between index scan, index-only scan, and seq scan?**
 - seq scan: read heap pages in order, filter.
@@ -2460,16 +2617,20 @@ Most queries touch a small hot subset → index is tiny → hot path fast. Postg
 
 **Q: What's a "covering" index?** One whose *keys + includes* satisfy the query output — index-only scans.
 
-#### Exercises
+## Exercises
 
 1. For `WHERE gender='M' AND last_login > 2024-01-01`, design the optimal composite index (equality then range).
 2. Explain why an index on `status` (2 values) is usually pointless.
 3. `EXPLAIN` walk: run one of your own tables, screenshot the plan, name the node types.
-### B-Trees, B+ Trees, LSM Trees
+---
+
+B-Trees, B+ Trees, LSM Trees
+
+# B-Trees, B+ Trees, LSM Trees
 
 The tree that changed databases. Nail: why B+ over B, why high fan-out, and how it compares to LSM for write-heavy systems.
 
-#### 1. B-tree vs B+ tree — the canonical differences
+## 1. B-tree vs B+ tree — the canonical differences
 
 | Property | B-tree | B+ tree |
 |---|---|---|
@@ -2481,7 +2642,7 @@ The tree that changed databases. Nail: why B+ over B, why high fan-out, and how 
 
 **The one-line win:** B+ tree = all data in leaves + sorted leaf chain → range scans run O(log n + k) with no parent chasing, and the higher fan-out means fewer disk pages per lookup. That's why virtually every relational index is a B+ tree.
 
-#### 2. Anatomy
+## 2. Anatomy
 
 ```mermaid
 flowchart TB
@@ -2498,14 +2659,14 @@ flowchart TB
 - **Order d** = max children per node. Height ≈ log_d(N). For N=1e9 rows with d=500 → height ≈ 4 → a point lookup touches ~4 pages.
 - All leaves sit at the same depth → perfectly balanced → guaranteed O(log n) search.
 
-#### 3. Operations with invariants
+## 3. Operations with invariants
 
 - **Search:** root → down to leaf. Range query: find lower bound, walk the leaf chain.
 - **Insert:** descend to leaf; if the node overflows → **split** (promote the middle key to parent; in a B+ tree the promoted key also stays in the left leaf). Cascade up if the parent overflows.
 - **Delete:** if a node underflows → **borrow** from a sibling, else **merge** with a sibling (and demote the parent separator).
 - Splits/merges keep nodes ≥50% full; `fillfactor` lets you reserve free space for future UPDATEs (avoids page splits).
 
-#### 4. Query-shape costs (recite confidently)
+## 4. Query-shape costs (recite confidently)
 
 | Query | Cost |
 |---|---|
@@ -2514,11 +2675,11 @@ flowchart TB
 | Prefix `WHERE name LIKE 'Sa%'` | range over the ordered leaves |
 | `ORDER BY pk` | walk leaves in order |
 
-#### 5. Buffer-pool interplay (the nuance that impresses)
+## 5. Buffer-pool interplay (the nuance that impresses)
 
 The top 2–3 levels of a popular tree stay **resident in the buffer pool** (they're read constantly). So real-world point-lookup cost ≈ one leaf page read (+heap fetch). Don't give the naive "log N disk I/Os" answer in a low-level interview without this caveat.
 
-#### 6. LSM Trees — the write-optimized rival
+## 6. LSM Trees — the write-optimized rival
 
 Used by: RocksDB, Cassandra, LevelDB, HBase, SQLite (WAL mode), TiKV, DynamoDB.
 
@@ -2533,7 +2694,7 @@ flowchart LR
     L1 -->|compaction| LN["SST LN (disk)"]
 ```
 
-#### 7. B+ tree vs LSM table
+## 7. B+ tree vs LSM table
 
 | | B+ tree | LSM tree |
 |---|---|---|
@@ -2546,22 +2707,26 @@ flowchart LR
 
 **The interview insight:** LSM sacrifices some read latency and adds write amplification to make *sequential* writes cheap — ideal for event ingestion, timeseries, analytics ingestion. B+ trees win on mixed point/range reads (traditional OLTP).
 
-#### 8. Fast facts to drop
+## 8. Fast facts to drop
 
 - Storage engine choice is why Cassandra (LSM) ingests faster than Postgres bulk-load; Postgres is not "slow", it's optimized for reads + transactional workloads.
 - InnoDB uses a **B+ tree as the clustered index**; the table data itself lives in the leaves (index-organized).
 - Hash indexes beat B+ on pure point lookups but lose range scans — hence rarely the primary index in relational engines.
 
-#### Exercises
+## Exercises
 
 1. Simulate inserting keys 1..10 in order into an order-4 B+ tree — show the first split and the promoted key.
 2. Contrast the read path of a point lookup in B+ vs LSM (which levels checked, bloom filter role).
 3. Argue why a time-series writer picks LSM and a payments ledger picks B+.
-### Hashing, Query Processing & Cost Models (+ EXPLAIN)
+---
+
+Hashing, Query Processing & Cost Models (+ EXPLAIN)
+
+# Hashing, Query Processing & Cost Models (+ EXPLAIN)
 
 Where theory meets executor. Know hash indexing, then the three join algorithms with their **cost formulas** — the exact numbers interviewers check.
 
-#### 1. Hash indexing — static & dynamic
+## 1. Hash indexing — static & dynamic
 
 - **Static hashing:** `bucket = h(key) mod M`. Overflow when a bucket fills → **overflow chaining**. Deletions underflow → **overflow chains**, poor space utilization.
 - **Extendible hashing (dynamic):** directory of pointers + header table; doubles directory on overflow; each bucket with *global depth vs local depth*. Keeps O(1) lookups without table-wide rebuild.
@@ -2569,7 +2734,7 @@ Where theory meets executor. Know hash indexing, then the three join algorithms 
 
 Hash index facts for interviews: point lookups are the only win; **no range scans, no ORDER BY support**; used in-memory (Redis) and as auxiliary (PG hash index rarely chosen by optimizer).
 
-#### 2. The query pipeline
+## 2. The query pipeline
 
 ```
 SQL → parser → rewrite → optimizer (cost-based) → plan (tree of operators) → executor
@@ -2583,7 +2748,7 @@ flowchart LR
 
 Optimizer stats: number of rows, pages per relation, histograms (PG `pg_statistic`), **ANALYZE** freshness. Plan = lowest-cost left-deep tree.
 
-#### 3. Cost model vocabulary (recite cleanly)
+## 3. Cost model vocabulary (recite cleanly)
 
 Costs counted in **disk blocks** (random vs sequential) plus CPU:
 
@@ -2595,9 +2760,9 @@ Fundamental D&D constants used in textbooks:
 - `B(r)` = blocks to hold relation r, `T(r)` = tuples, `P(r)` = tuples/block.
 - Random I/O ~ on the order of 100x more expensive than sequential per block (SSD narrows, HDD wide).
 
-#### 4. Join algorithms — full table
+## 4. Join algorithms — full table
 
-##### Nested-loop join (NLJ)
+### Nested-loop join (NLJ)
 ```
 for each R tuple:  for each S tuple:  check join cond
 cost = T(R) × B(S)   [block-wise; or T(R)*T(S) naive]
@@ -2605,7 +2770,7 @@ cost = T(R) × B(S)   [block-wise; or T(R)*T(S) naive]
 - Simple, no assumptions. With **block nested loop** (buffered inner in memory): cost ≈ B(R) + B(R)/M × B(S).
 - **Optimization:** put the *smaller* relation outside (fewer outer passes). Ask about "which table on outer loop and why."
 
-##### Sort-merge join (SMJ)
+### Sort-merge join (SMJ)
 ```
 sort R by key, sort S by key, then merge pointers
 cost = sort(R) + sort(S) + B(R) + B(S)
@@ -2614,7 +2779,7 @@ sort(R) ≈ 2·B(R)·(1 + log_{M-1}(B(R)/M))   # external sort passes
 - Best when **both inputs already sorted** (index returns sorted) or the join `=` producing ranges. Also for `<>` / `>` joins that NLJ can't do on index alone efficiently.
 - External merge sort is 2-pass: run creation + merge passes, I/O = 2B·(1+⌈log_{M-1}(B/M)⌉).
 
-##### Hash join (HJ)
+### Hash join (HJ)
 ```
 build hash table on smaller S, probe with R
 cost = B(R) + B(S)   (single pass each, if fits)
@@ -2622,7 +2787,7 @@ cost = B(R) + B(S)   (single pass each, if fits)
 - Requires equality predicate. Winner for equi-joins on big unindexed tables. **Grace hash join** partitions both by h then builds/probes per partition (handles overflow, spill to disk with recursive partitioning).
 - PostgreSQL prefers hash join for equi on unpkeyed absent indexes; sets `enable_hashjoin`.
 
-#### 5. The comparison table to memorize
+## 5. The comparison table to memorize
 
 | Algorithm | Cost (disk blocks) | Needs | When |
 |---|---|---|---|
@@ -2630,7 +2795,7 @@ cost = B(R) + B(S)   (single pass each, if fits)
 | SMJ | sort(R)+sort(S)+B(R)+B(S) | equi OR ranges; sorted inputs cheap | sorted inputs |
 | Hash join | B(R)+B(S) (+spill) | equi only | big unindexed equi-joins |
 
-#### 6. EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) decoding
+## 6. EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) decoding
 
 Example from our seed data:
 ```
@@ -2645,7 +2810,7 @@ What to mention when asked "walk me through this plan":
 2. `rows` is the optimizer's *estimate* — mismatch with actual rows = stale stats.
 3. `Buffers: shared hit` vs `shared read` = cache vs disk.
 
-#### 7. Query rewriting / optimizations you can name
+## 7. Query rewriting / optimizations you can name
 
 - Predicate pushdown (filter early).
 - Projection pushdown (drop columns).
@@ -2655,7 +2820,7 @@ What to mention when asked "walk me through this plan":
 - `UNION ALL` vs `UNION` — optimizer can't dedupe away.
 - Parallel seq scan/aggregation on multi-core (PG parallel workers).
 
-#### 8. Interview Q&A
+## 8. Interview Q&A
 
 **Q: Which join algorithm is fastest for equi on two unindexed 1M-row tables?** Hash join (B(R)+B(S)); NLJ would be catastrophic; SMJ less good unless sort is free.
 
@@ -2663,16 +2828,20 @@ What to mention when asked "walk me through this plan":
 
 **Q: What makes EXPLAIN's rows-estimate wrong?** Outdated stats (forgot ANALYZE), skewed distributions, correlated columns not captured by per-column histograms.
 
-#### Exercises
+## Exercises
 
 1. Compute cost of SMJ vs HJ for R=10k blocks, S=2k blocks, M=100 memory units.
 2. Inspect EXPLAIN of the seed queries and name node types + buffer stats.
 3. Sketch the query tree before/after pushing down a predicate.
-### EXPLAIN Walkthrough — real plans, read like an expert
+---
+
+EXPLAIN Walkthrough — real plans, read like an expert
+
+# EXPLAIN Walkthrough — real plans, read like an expert
 
 Every plan in this doc is **real output from PostgreSQL** against the seeded `sql/00-setup.sql` data (10 employees, 4 departments). Learning to read plans bottom-up, spot where the estimate lies, and explain why the optimizer chose what it chose — that's the entire performance interview.
 
-#### 1. The tool
+## 1. The tool
 
 ```sql
 EXPLAIN (ANALYZE, BUFFERS) SELECT ...;
@@ -2682,7 +2851,7 @@ EXPLAIN (ANALYZE, BUFFERS) SELECT ...;
 - `BUFFERS` — cache stats (`shared hit` = read from buffer pool, `read` = from disk).
 - Read bottom-up: leaves first (scans), then join/aggregation parents, root = output.
 
-#### 2. Real plan A — join + group (Hash Join → HashAggregate → Sort)
+## 2. Real plan A — join + group (Hash Join → HashAggregate → Sort)
 
 ```sql
 EXPLAIN (ANALYZE, BUFFERS)
@@ -2709,7 +2878,7 @@ Read it out loud:
 2. "Notable: `actual rows=200` estimate vs `10.00` actual — the planner over-estimates because there's no histogram yet; row estimates (`rows=200`) are guesses from default statistics until `ANALYZE` runs."
 3. "`Buffers: shared hit=X` — all pages served from the buffer pool, nothing from disk."
 
-#### 3. Real plan B — an index EXISTS but the optimizer ignores it (the favorite quiz)
+## 3. Real plan B — an index EXISTS but the optimizer ignores it (the favorite quiz)
 
 ```sql
 CREATE INDEX idx_emp_salary ON employees(salary);
@@ -2725,7 +2894,7 @@ EXPLAIN (ANALYZE, BUFFERS) SELECT name, salary FROM employees WHERE salary > 100
 
 **The exact answer interviewers want:** "The index exists but the **table is tiny** (10 rows fit in one 8KB block) — an index scan would cost an extra page read plus random seek for nothing. The cost model says one sequential page read + filter wins. This is *low table size*, not an index bug — same query on a 10M-row table uses the index."
 
-#### 4. Real plan C — force an Index Scan to see its anatomy
+## 4. Real plan C — force an Index Scan to see its anatomy
 
 ```sql
 SET enable_seqscan = off;   -- force the index (educational only)
@@ -2741,7 +2910,7 @@ EXPLAIN (ANALYZE, BUFFERS) SELECT name, salary FROM employees WHERE salary > 100
 ```
 Read: "Index tree descend for `salary > 100000`, jump to each matching heap row (`name`/`salary` not fully in the index), `index searches=1`. Cost went 1.12 → 8.19 — the planner was right to prefer a scan."
 
-#### 5. Real plan D — Index-Only Scan (the covering-win visible)
+## 5. Real plan D — Index-Only Scan (the covering-win visible)
 
 ```sql
 CREATE INDEX idx_emp_dept_sal ON employees(dept_id, salary);
@@ -2757,7 +2926,7 @@ EXPLAIN (ANALYZE, BUFFERS) SELECT dept_id, salary FROM employees WHERE dept_id =
 
 Even "index-only" does **Heap Fetches** unless the table is all-visible — that's the MVCC visibility-boolean detail. Mention `VACUUM` makes index-only scans truly heap-free.
 
-#### 6. The five questions they will ask about a plan
+## 6. The five questions they will ask about a plan
 
 **Q1. Why is the estimate wrong (`rows=200` vs `10`)?** Statistics — planner guesses from `pg_class`/`pg_statistic`; running `ANALYZE` (or just letting autovacuum) corrects the histogram. Big mismatch = stale stats or skew.
 
@@ -2769,7 +2938,7 @@ Even "index-only" does **Heap Fetches** unless the table is all-visible — that
 
 **Q5. seq scan despite an index — always bad?** No — at low row counts and low selectivity the scan is cheaper (plans B above). The "index considered but not used" line is normal optimizer behavior, not a mistake.
 
-#### 7. The tuning loop (apply to every slow query)
+## 7. The tuning loop (apply to every slow query)
 
 ```
 1. EXPLAIN (ANALYZE, BUFFERS) the query.
@@ -2780,25 +2949,24 @@ Even "index-only" does **Heap Fetches** unless the table is all-visible — that
    if nothing works: restructure the query (rewrite/CTE bumps, LATERAL, anti-join.)
 ```
 
-#### 8. Why Bitmap scans exist (one-liner)
+## 8. Why Bitmap scans exist (one-liner)
 
 For an index with a big result set, PG may use `Bitmap Index Scan + Bitmap Heap Scan`: bitmap first marks pages, then reads heap pages *sorted* — cheaper than per-row random I/O. Recognizing it on a plan = instant credibility.
 
-#### Exercises
+## Exercises
 
 1. Run the four real plans above yourself against `sql/00-setup.sql` and annotate each node's role.
 2. Add an index for `WHERE dept_id = 1 AND salary > 90000`, EXPLAIN it, and read the plan bottom-up.
 3. Take a nested-loop case (self-join) and interpret why the inner node shows `loops=10`.
-
 ---
 
-## 06 · NoSQL & Distributed
+NoSQL Overview — types, motivations, when to choose
 
-### NoSQL Overview — types, motivations, when to choose
+# NoSQL Overview — types, motivations, when to choose
 
 NoSQL ≠ "no SQL". It's "Not Only SQL" — a family of models that trade relational guarantees for scale, flexibility, or special access patterns.
 
-#### 1. Why NoSQL exists (the honest answer)
+## 1. Why NoSQL exists (the honest answer)
 
 1. **Scale-out:** relational scale needs sharding which is painful to manage; NoSQL was built distributed-first (pragmatic consistency).
 2. **Schema flexibility:** JSON docs absorb changing shapes without migrations.
@@ -2807,7 +2975,7 @@ NoSQL ≠ "no SQL". It's "Not Only SQL" — a family of models that trade relati
 
 Quotes that win interviews: "Relational = strong integrity + ad-hoc querying. NoSQL = distributed friendliness + simpler ops; the trade-offs are always consistency and integration."
 
-#### 2. The five categories
+## 2. The five categories
 
 | Type | Example | Model | Sweet spot |
 |---|---|---|---|
@@ -2817,7 +2985,7 @@ Quotes that win interviews: "Relational = strong integrity + ad-hoc querying. No
 | **Graph** | Neo4j, Amazon Neptune | nodes + edges, traversals | social, fraud, recommendations |
 | **Search/vector** | Elasticsearch, Qdrant, Pinecone | inverted / vector indexes | full-text, RAG (vector embeddings) |
 
-#### 3. Decision checklist (design-interview gold)
+## 3. Decision checklist (design-interview gold)
 
 ```
 Strict ACID + arbitrary joins?            → PostgreSQL / relational
@@ -2828,13 +2996,13 @@ Entity-relationship traversal (friend-of-friend)? → Neo4j (graph)
 Full-text / semantic search?              → Elasticsearch / vector DB
 ```
 
-#### 4. Document vs relational — the 20-second pitch
+## 4. Document vs relational — the 20-second pitch
 
 - Relational: normalized tables, joins at query time, strong constraints (FK, types, transactions).
 - Document: interface objects stored as one JSON unit, no joins (denormalize by embedding), schema-lazy.
 - **"Embed vs reference" rule:** embed if always read together & 1:1/1:few and bounded; reference if 1:many grows, shared entities, or cross-collection queries needed. (There is literally a whole MongoDB manual chapter on this — cite it.)
 
-#### 5. Column-family explained (the confusing one)
+## 5. Column-family explained (the confusing one)
 
 Cassandra model = `(partition key, clustering columns) → rows of column/values`.
 
@@ -2842,27 +3010,31 @@ Cassandra model = `(partition key, clustering columns) → rows of column/values
 - Columns within a partition are ordered by clustering key → time-series reads (per-sensor, per-user-ordered-by-time) are trivially efficient.
 - Writes are append-only (LSM memtable→SST) → massive write throughput.
 
-#### 6. Common misjudgments candidates make
+## 6. Common misjudgments candidates make
 
 - "MongoDB is a cache" — no, it's durable with journaling; Redis is the cache.
 - "NoSQL has no transactions" — MongoDB has multi-document ACID since 4.0; Cassandra has lightweight conditional writes, not full ACID.
 - "NoSQL never supports SQL" — Cassandra CQL, CockroachDB/Yugabyte, DocumentDB all speak SQL-ish.
 
-#### 7. Q&A
+## 7. Q&A
 
 **Q: When would you absolutely NOT use NoSQL?** Any workload needing serializable multi-object integrity (ledgers, compliance), heavy ad-hoc analytic joins (star schemas), or where a stable governed schema matters.
 
 **Q: Is a relational DB "slow"?** No — the org chooses NoSQL for scale/schema flexibility/input velocity, not because relational can't perform; operational experience with tuning matters.
 
-#### Exercises
+## Exercises
 
 1. Pick a system (e.g., Instagram feed) — design it with document, column, and key-value models; argue which fits.
 2. Defend when you'd embed vs reference in MongoDB for orders/customers.
-### CAP Theorem & Consistency Models (BASE, linearizability)
+---
+
+CAP Theorem & Consistency Models (BASE, linearizability)
+
+# CAP Theorem & Consistency Models (BASE, linearizability)
 
 The most-misquoted theorem in interviews. Core precision wins you the round.
 
-#### 1. The theorem (probably not what you think)
+## 1. The theorem (probably not what you think)
 
 **CAP:** In a distributed system, when a **network partition** occurs, you must choose between **C (consistency)** and **A (availability)** — you cannot have both during the partition; **P (partition tolerance)** is not optional in real distributed systems.
 
@@ -2883,7 +3055,7 @@ Handy knowledge: CAP was proven (Brewer's conjecture → Gilbert & Lynch proof).
 
 **PACELC:** *if* Partition → choose A or C; **ELSE** → choose L (latency) or C (consistency). SQL Server, DynamoDB, Cassandra configurations all reference this framing.
 
-#### 2. Consistency definitions (order matters) — the ladder
+## 2. Consistency definitions (order matters) — the ladder
 
 | Model | Meaning |
 |---|---|
@@ -2896,7 +3068,7 @@ Handy knowledge: CAP was proven (Brewer's conjecture → Gilbert & Lynch proof).
 - **Majority quorum** (Cassandra `QUORUM`, Dynamo `R + W > N`) is the mechanical enabler; linearizability additionally needs the read repair/commit quorum to reconverge fast enough.
 - **Staleness bound:** DynamoDB-style "eventually consistent reads" may return stale data for ~1s; the configurable read-consistency level buys linearizable point reads at a latency price.
 
-#### 3. BASE — explain with the right nuance
+## 3. BASE — explain with the right nuance
 
 - **B**asically **A**vailable **S**oft-state **E**ventually consistent.
 - Not a formal acronym to be memorized — a colloquial contrast with ACID describing relaxed consistency systems (Dynamo lineage).
@@ -2906,7 +3078,7 @@ Handy knowledge: CAP was proven (Brewer's conjecture → Gilbert & Lynch proof).
 - ACID: strong isolation, immediate consistency, strict integrity; normalized transactional core.
 - BASE: availability-first, relaxed consistency, tolerable staleness; analytics, caching, social, ingest.
 
-#### 4. Replication consistency mechanics
+## 4. Replication consistency mechanics
 
 | Strategy | Description | Trade-off |
 |---|---|---|
@@ -2917,7 +3089,7 @@ Handy knowledge: CAP was proven (Brewer's conjecture → Gilbert & Lynch proof).
 
 **Failover scenario to walk in interviews:** async replication primary fails → new primary lacks the last few writes → clients see data loss → requires picking a consistency level per operation (e.g., `QUORUM` for critical writes, `ONE` for dashboards).
 
-#### 5. Does relational ≠ CP? Not necessarily
+## 5. Does relational ≠ CP? Not necessarily
 
 PostgreSQL (single node) is ACID **but** it's one node; distributed SQL (CockroachDB: CP with Raft, PostgreSQL-compatible; Google Spanner: strong + global consistency) shows relational can be CP. The mapping is:
 
@@ -2926,7 +3098,7 @@ PostgreSQL (single node) is ACID **but** it's one node; distributed SQL (Cockroa
 
 Tunable systems (Cassandra/Dynamo) let you dial quorum per request — "CP per query" — that's the thing to say.
 
-#### 6. Interview Q&A
+## 6. Interview Q&A
 
 **Q: Can you have consistency and availability during a partition?** No — by definition the two parties can't agree on a value and respond instantly; that's the theorem.
 
@@ -2934,16 +3106,20 @@ Tunable systems (Cassandra/Dynamo) let you dial quorum per request — "CP per q
 
 **Q: What's the difference between "sequential" and "linearizable"?** Linearizable = real-time order respected (if op A finishes before op B starts, order is preserved); sequential allows the system to commit states that lag behind real time as long as *some* total order exists. Linearizability also composes.
 
-#### Exercises
+## Exercises
 
 1. Explain PACELC and when Cassandra defaults (`LOCAL_QUORUM`) lean C vs A.
 2. Walk the async-replication failover scenario and state which consistency levels avoid the data-loss window.
 3. For a chat app: map each feature (message send, read receipts, online status) to its needed consistency model.
-### Distributed Databases — Sharding, Replication, 2PC, Sagas
+---
+
+Distributed Databases — Sharding, Replication, 2PC, Sagas
+
+# Distributed Databases — Sharding, Replication, 2PC, Sagas
 
 System-design-half-the-interview. Map each concept to when it's the answer.
 
-#### 1. Scaling options in one row
+## 1. Scaling options in one row
 
 | Tool | Fixes | Cost |
 |---|---|---|
@@ -2954,7 +3130,7 @@ System-design-half-the-interview. Map each concept to when it's the answer.
 | **Sharding** | write/ data growth | cross-shard queries, rebalancing |
 | Partitioning (PG `pg_partman`) | archive/range pruning | no cross-node benefit |
 
-#### 2. Sharding (horizontal partitioning / partitioning key)
+## 2. Sharding (horizontal partitioning / partitioning key)
 
 ```mermaid
 flowchart LR
@@ -2970,14 +3146,14 @@ flowchart LR
 - Cross-shard operations: joins, `COUNT`, transactions across shards = expensive — **denormalize + duplicate** what you can ("fan-out and merge" for aggregations).
 - **Rebalancing** (add shard → move data): naive rehash reshuffles everything; **consistent hashing** moves only ~1/N keys (the Dynamo trick).
 
-#### 3. Consistent hashing in 30 seconds
+## 3. Consistent hashing in 30 seconds
 
 Clock ring of hashes. Node owns keys from previous node to itself.
 - Add/remove node: only keys between that node and its successor move.
 - **Virtual nodes** spread load evenly when nodes differ in capacity.
 - Used by Cassandra, DynamoDB, consistent hashing is a must-know for "how would I scale cache across many Redis nodes."
 
-#### 4. Replication topologies
+## 4. Replication topologies
 
 | Topology | Writes | Reads | Failure |
 |---|---|---|---|
@@ -2987,9 +3163,9 @@ Clock ring of hashes. Node owns keys from previous node to itself.
 
 **Conflict handling:** last-write-wins (default), version vectors, CRDTs (commutative mergeable). Saying "LWW can lose updates" shows depth.
 
-#### 5. Distributed transactions
+## 5. Distributed transactions
 
-##### 2-Phase Commit (2PC)
+### 2-Phase Commit (2PC)
 ```
 Coordinator -> participants:  PREPARE (vote)
     all PREPARE ok  -> COMMIT           any ABORT -> ROLLBACK
@@ -2997,7 +3173,7 @@ Coordinator -> participants:  PREPARE (vote)
 - Problems: **coordinator is a single point of failure**, blocking ("blocking protocol"), slow. In practice databases wrap 2PC in a **transaction manager** and drive it with the transaction log (X/Open XA).
 - PostgreSQL native **2PC**: `PREPARE TRANSACTION 'xid'` / `COMMIT PREPARED`.
 
-##### Saga pattern (the modern answer)
+### Saga pattern (the modern answer)
 Compose a logical txn as a sequence of **local ACID transactions + compensating steps**:
 ```
 order.create -> payment.debit -> inventory.reserve
@@ -3005,10 +3181,10 @@ on failure on step3:  compensate step2, step1
 ```
 - No global lock, always available, eventually consistent. The standard for microservices.
 
-##### Outbox pattern (edges interviewers glance at)
+### Outbox pattern (edges interviewers glance at)
 Write domain event + business row in the **same local transaction** → a poller publishes → guarantees at-least-once delivery. Mention it for payment/messaging design.
 
-#### 6. Pick-the-answer table
+## 6. Pick-the-answer table
 
 | Requirement | Answer |
 |---|---|
@@ -3017,22 +3193,26 @@ Write domain event + business row in the **same local transaction** → a poller
 | Web-scale single-key reads/writes | shard the hot key; quorum on KV |
 | Join across sharded tables | design against it: denormalize/duplicate/window-fan-out |
 
-#### 7. Interview one-liners
+## 7. Interview one-liners
 
 - "Shard key should make >90% of requests single-shard; otherwise you've moved the problem elsewhere."
 - "Consistent hashing rebalances ~1/N of keys per node change, not all."
 - "2PC solves atomicity but wears two costs: blocking and a coordinator SPOF — Sagas trade atomicity for availability by compensating."
 
-#### Exercises
+## Exercises
 
 1. Design a shard key + replication for a chat app (single-shard per chat? per user?) and justify conflict handling.
 2. Walk a 4-service order flow as a Saga (order → payment → inventory → shipping), naming compensations.
 3. Derive why washing "global COUNT(*) on sharded table" needs fan-out + merge and state its cost.
-### NoSQL Deep-Dive — MongoDB, Redis, Cassandra, DynamoDB
+---
+
+NoSQL Deep-Dive — MongoDB, Redis, Cassandra, DynamoDB
+
+# NoSQL Deep-Dive — MongoDB, Redis, Cassandra, DynamoDB
 
 Name-brand depth for the "which do you know?" question. One page of sharp facts per system.
 
-#### 1. MongoDB — document DB
+## 1. MongoDB — document DB
 
 - **Storage:** WiredTiger; documents in BSON; **default index is the `_id` unique index**; secondary indexes (single, compound, multikey/arrays, text, geospatial).
 - **Consistency:** majority read + write gives linearizable-ish; default read preference `primary` (mostly strong for single-node deployments).
@@ -3041,7 +3221,7 @@ Name-brand depth for the "which do you know?" question. One page of sharp facts 
 - **Data modeling:** embed vs reference (see overview doc); index-aware design is the MongoDB PhD moment.
 - Interview hot button: "Why not store everything as one giant doc?" → doc size limit (16MB), uneven read amplification, cross-doc atomicity boundaries.
 
-#### 2. Redis — key-value cache / data structure server
+## 2. Redis — key-value cache / data structure server
 
 - **Structures:** STRING, LIST, SET, SORTED SET (leaderboards!), HASH, STREAMS, PUB/SUB, Lua scripting.
 - **Persistence:** RDB snapshots **or** AOF (append-only, fsync policy);
@@ -3049,7 +3229,7 @@ Name-brand depth for the "which do you know?" question. One page of sharp facts 
 - Dates to drop: TTL/expiry, LRU `maxmemory-policy`, `GET/SET` atomics vs MULTI (no true cross-key txn without Lua), `SETNX` for locks.
 - Watch outs: keyspace single-threaded (never put blocking ops in the hot path), persistence = RDB/AOF trade under durability.
 
-#### 3. Cassandra — distributed column-family (ring with quorum)
+## 3. Cassandra — distributed column-family (ring with quorum)
 
 - **Model:** partition key → rows; clustering columns order; **LSM storage** engine.
 - **Consistency:** tunable `ONE / QUORUM / LOCAL_QUORUM / ALL / EACH_QUORUM`; read repair + hinted handoff for availability.
@@ -3057,14 +3237,14 @@ Name-brand depth for the "which do you know?" question. One page of sharp facts 
 - **The question to own:** "Why is deletes expensive in Cassandra?" → tombstone + compaction; reads must skip tombstones.
 - **Data modeling law:** always model **by query** — denormalized tables per read pattern ("you replicate data so every query touches one partition").
 
-#### 4. DynamoDB — hosted key-value / document
+## 4. DynamoDB — hosted key-value / document
 
 - **Model:** table → items; **partition key (PK)** or **compound (PK+SK)** giving sort-order queries (the two-key pattern = range within a partition).
 - **Throughput:** provisioned vs on-demand; WCU/RCU; a **single hot partition** throttles (why you choose high-cardinality keys).
 - **Consistency:** strongly-consistent reads (`ConsistentRead`) vs eventual; APIs for TTL, secondary indexes (GSI/LSI), streams.
 - The easy distinguisher for interviews: "DynamoDB is the managed descendant of the Dynamo paper — quorum + consistent hashing semantics, tuned to multi-tenant provisioning."
 
-#### 5. The compare-by-interviewer table
+## 5. The compare-by-interviewer table
 
 | | MongoDB | Cassandra | Redis | DynamoDB |
 |---|---|---|---|---|
@@ -3074,23 +3254,27 @@ Name-brand depth for the "which do you know?" question. One page of sharp facts 
 | Scale | sharding (chunk) | ring + vnodes | slots | managed partitioning |
 | Storage | B-tree WiredTiger | LSM | memory + AOF/RDB | LSM/persistent |
 
-#### 6. Position statements (practice these out loud)
+## 6. Position statements (practice these out loud)
 
 - "For a leaderboard, the *sorted set* is the answer — O(log n) update, O(k) top-K; a relational `ORDER BY score LIMIT 10` re-sorts the whole table."
 - "Cassandra models to the query: you can query **by partition key + clustering**, which is why selecting a different access pattern = new table (or secondary/SAI index)."
 - "If you need global secondary index lookups, prefer the system where the GSI is strongly consistent to your principal (e.g., DynamoDB global-tables term) or accept async drift."
 - "Redis is not your database of record. It's the hot-path acceleration layer over your durable store with an eviction and failover story."
 
-#### Exercises
+## Exercises
 
 1. For a "top-100 scores on a live leaderboard" — pick the system and the exact structure.
 2. Model a "tweets by user sorted by time" table in Cassandra (partition + clustering) — show the CREATE TABLE.
 3. Justify tombstone-aware modeling in a delete-heavy Cassandra schema.
-### Replication & High Availability — streaming, logical, failover
+---
+
+Replication & High Availability — streaming, logical, failover
+
+# Replication & High Availability — streaming, logical, failover
 
 Understand both flavors of Postgres replication, when each fits, and the standard HA topology. MySQL's binlog replication mapped at the end.
 
-#### 1. Why replicate at all
+## 1. Why replicate at all
 
 ```mermaid
 flowchart LR
@@ -3101,7 +3285,7 @@ flowchart LR
 
 Goals: **HA / failover** (uptime), **read scaling** (offload analytics to replicas), **disaster recovery** (offsite), **online upgrades**.
 
-#### 2. Physical (streaming) replication — Postgres default
+## 2. Physical (streaming) replication — Postgres default
 
 - The standby continuously receives the **WAL stream** and replays identical page images → **byte-identical replica**.
 - Setup core: `primary_conninfo`, `recovery.conf`→`standby.signal` (PG12+), `hot_standby = on`, user with `REPLICATION` privilege.
@@ -3114,7 +3298,7 @@ SELECT application_name, state, pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn
 FROM pg_stat_replication;
 ```
 
-#### 3. Logical replication — row-level, selective, version-flexible
+## 3. Logical replication — row-level, selective, version-flexible
 
 - Publishes **changes** (insert/update/delete) via **replication slots and logical decoding (WAL → change tuples)**; subscriber applies them.
 - Can replicate **specific tables**, across major versions, and into different schemas/engines via connectors.
@@ -3131,7 +3315,7 @@ PUBLICATION pub_employees;
 - **Use cases:** CDC pipeline to a warehouse/bigquery/kafka, selective shard replication, upgrade with zero downtime (logical + switch), multi-primary fan-out.
 - **The contrast one-liner:** physical = identical full copy, low overhead, no selectivity; logical = selective, version-flexible, CDC-enabled, row-based.
 
-#### 4. Failover & HA patro / repmgr picture
+## 4. Failover & HA patro / repmgr picture
 
 - **Patroni** is the standard operator: consensus via etcd/ZooKeeper, auto-selection of the new primary, auto-reconfiguration of standbys.
 - **repmgr:** simpler node-manager; `repmgr standby promote` manually/Web-UI.
@@ -3140,21 +3324,21 @@ PUBLICATION pub_employees;
   - **Asynchronous** → faster writes but the last tail of committed txns may be lost on promotion.
   - `synchronous_commit = remote_apply` = strongest (applied on standby before commit returns).
 
-#### 5. Read-after-write on replicas — the classic pothole
+## 5. Read-after-write on replicas — the classic pothole
 
 With async replicas, a user's write on primary may not be visible on the replica they next read. Fixes:
 - Route "myself just wrote" queries to the primary.
 - Session stickiness; or synchronous replica for critical domains.
 This is the "is PostgreSQL strongly consistent across replicas?" trap question — answer: single node strong; replicas are eventually consistent unless sync.
 
-#### 6. MySQL mapping (know both worlds)
+## 6. MySQL mapping (know both worlds)
 
 - MySQL uses **binlog-based replication** (statement/row/mixed format) — functional analog of logical (not page-level).
 - `CHANGE REPLICATION SOURCE TO ... ; START REPLICA;` plus `source-replica` semantics; `GTID` mode auto-positions.
 - Read replicas are binlog consumers + `READ ONLY`; group replication/InnoDB cluster for multi-primary.
 - **Answer to keep straight:** PG physical = page-image; MySQL binlog = statement/row change log → logical-ish.
 
-#### 7. Interview answers to memorize
+## 7. Interview answers to memorize
 
 **Q: Streaming vs logical — which for zero-downtime version upgrade?**
 "Logical: run new version as a subscriber, catch up, flip traffic. Physical can't cross major versions easily."
@@ -3165,7 +3349,7 @@ This is the "is PostgreSQL strongly consistent across replicas?" trap question �
 **Q: Can replicas serve reads without hurting the primary?**
 "Yes — hot standby reads are safe (MVCC). Watch replica lag; materialize heavy aggregates there."
 
-#### 8. The HA checklist you can recite
+## 8. The HA checklist you can recite
 
 1. Monitoring: replica lag, replication failure alerts (`pg_stat_replication`/, `pg_stat_wal_receiver`).
 2. Backup independent of replication (base backup + WAL archive) — replica ≠ backup.
@@ -3173,16 +3357,20 @@ This is the "is PostgreSQL strongly consistent across replicas?" trap question �
 4. Sync standby for RPO=0 writes or accept the async RPO window.
 5. Read/write split routing in the app or via a pooler (PgBouncer for write-only).
 
-#### Exercises
+## Exercises
 
 1. Sketch a Patroni 3-node cluster (etcd + 2 PG nodes) and name what happens on primary crash in order.
 2. Set up streaming replication locally (`pg_basebackup` + `standby.signal`) and measure lag.
 3. Compare a CDC-to-warehouse pipeline built on logical decoding vs binlog row-format — list the one you'd choose for schema-flexible targets.
-### Vector Databases & RAG — the modern storage layer
+---
+
+Vector Databases & RAG — the modern storage layer
+
+# Vector Databases & RAG — the modern storage layer
 
 With your ML background this is a differentiator. Understand embeddings, ANN indexes, and how "retrieval storage" composes with everything else.
 
-#### 1. What a vector DB does
+## 1. What a vector DB does
 
 Stores **vectors** (float arrays from embedding models) and answers **nearest-neighbour** questions: given a query vector, return the top-k similar vectors. The pairing with **RAG** (Retrieval-Augmented Generation): embed your documents → retrieve the most relevant chunks at query time → feed them to an LLM as context → grounded answers.
 
@@ -3193,7 +3381,7 @@ flowchart LR
     VDB --> TOPK["top-k similar chunks"] --> LLM["LLM answers with context"]
 ```
 
-#### 2. Similarity metrics (say them precisely)
+## 2. Similarity metrics (say them precisely)
 
 | Metric | Meaning | Good for |
 |---|---|---|
@@ -3203,7 +3391,7 @@ flowchart LR
 
 Normalized vectors → cosine ≈ dot product; many systems store L2-normalized and use dot.
 
-#### 3. Exact vs approximate search (ANN)
+## 3. Exact vs approximate search (ANN)
 
 - **Exact k-NN:** brute-force or a space-partition index — correct but only for small sets.
 - **Approximate Nearest Neighbour (ANN):** trade a little recall for huge speedups at scale. The three families:
@@ -3216,7 +3404,7 @@ Normalized vectors → cosine ≈ dot product; many systems store L2-normalized 
 
 Interview line: "HNSW is the modern default — logarithmic-ish search on a small-world graph; IVF is a cluster-pruning shortcut; both are ANN because exact nearest on millions of dims is too slow."
 
-#### 4. The core example (pgvector, in Postgres!)
+## 4. The core example (pgvector, in Postgres!)
 
 Postgres is not just relational — it runs vectors:
 
@@ -3235,7 +3423,7 @@ LIMIT 5;
 - operators: `<=>` cosine, `<->` L2, `<#>` inner product.
 - hybrid queries are natural: `WHERE id IN (SELECT ...)` filter first, `ORDER BY emb <=> $q LIMIT k`.
 
-#### 5. The RAG engineering interview (the "build it" answer)
+## 5. The RAG engineering interview (the "build it" answer)
 
 Pipeline steps:
 1. **Chunking** — split documents into ~500-1000-token chunks with overlap (chunk size ↔ retrieval granularity trade-off).
@@ -3247,7 +3435,7 @@ Pipeline steps:
 
 Candidate-answer: "I'd embed chunks at write time, create an HNSW index for fast ANN under the application's filters, cache hot queries in Redis, and measure retrieval quality with a labeled eval set before tuning chunking."
 
-#### 6. Vector DB vs plain Postgres vector column
+## 6. Vector DB vs plain Postgres vector column
 
 | | Vector column in Postgres (pgvector) | Dedicated vector DB (Qdrant/Weaviate/Milvus) |
 |---|---|---|
@@ -3257,31 +3445,30 @@ Candidate-answer: "I'd embed chunks at write time, create an HNSW index for fast
 | Ops simplicity | one engine | another cluster |
 | When | <10M-ish vectors, want relational joins | massive scale, long-term scalability |
 
-#### 7. When the interviewer asks "why not just Elasticsearch"
+## 7. When the interviewer asks "why not just Elasticsearch"
 
 ES does lexical/FTS + **dense vector** (kNN) in recent versions — the honest answer: "FTS vs semantic (dense) recall differ; many teams run hybrid lexical+vector. pgvector if you already live in Postgres; a dedicated vector DB if vectors are the primary corpus."
 
-#### 8. Practical interview one-liners
+## 8. Practical interview one-liners
 
 - "Embeddings capture meaning, not words — nearest-neighbour search is retrieval by meaning."
 - "ANN trades a gamma of recall for scale; HNSW sits at the sweet spot."
 - "RAG's quality bottleneck is usually retrieval recall, not the LLM — measure retrieval before prompting harder."
 
-#### Exercises
+## Exercises
 
 1. In Postgres with `pgvector`, build a 5-document docs table, embed (any model or dummy vectors), and show a `<=>` top-3 query with hybrid `tenant_id` filter.
 2. Walk the HNSW graph idea: why layers make search "skip long", and what recall@10 would measure.
 3. Design a RAG ingest/update pipeline (chunk → embed → index) with a re-evaluation loop; state the metric you'd put in front of reviewers.
-
 ---
 
-## 07 · Practice & Revision
+Top Database Interview Questions — Master Q&A Bank
 
-### Top Database Interview Questions — Master Q&A Bank
+# Top Database Interview Questions — Master Q&A Bank
 
 Ranked by how often they appear. Answer each **out loud**; the ordering is frequency, not difficulty.
 
-#### A. SQL Core (asked in ~every round)
+## A. SQL Core (asked in ~every round)
 
 **Q1. Order of execution of a SQL query.**
 FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT/OFFSET. Window functions run inside the SELECT step; aliases usable in HAVING/ORDER BY, not WHERE.
@@ -3313,7 +3500,7 @@ GROUP BY collapses rows; OVER partitions but keeps every row → rankings, runni
 **Q10. Self join — example.**
 employee → manager on same table aliased twice (LEFT JOIN keeps the CEO whose manager_id is NULL).
 
-#### B. Design & Normalization
+## B. Design & Normalization
 
 **Q11. 1NF/2NF/3NF/BCNF with an example.**
 Use employee→(dept_id, dept_loc) chain for transitive, and (order_id, product_id) composite for partial. Recite: atomic → no partial → no transitive → every determinant a key.
@@ -3330,7 +3517,7 @@ Super = unique (may be redundant); candidate = minimal unique; PK = chosen candi
 **Q15. Surrogate vs natural key.**
 Stability/compactness vs meaning; real systems: surrogate PK + natural UNIQUE constraint.
 
-#### C. Transactions & Concurrency (depth gate)
+## C. Transactions & Concurrency (depth gate)
 
 **Q16. ACID — say the consequences.**
 Atomicity(undo/redo), Consistency(constraints), Isolation(no interference), Durability(WAL flush). Clarify "CAP consistency ≠ ACID consistency".
@@ -3356,7 +3543,7 @@ Writers create new versions; readers see snapshot → readers never block writer
 **Q23. WAL crash recovery.**
 Log-before-data; commit = flush WAL; recovery = REDO committed + UNDO uncommitted; checkpoints bound recovery; ARIES with CLRs makes undo redoable.
 
-#### D. Indexing & Performance
+## D. Indexing & Performance
 
 **Q24. When does an index get ignored?**
 Low selectivity (>5-10% rows), function on column (non-sargable), leading-column mismatch, `%wildcard` prefix, small tables, stale stats.
@@ -3379,7 +3566,7 @@ NLJ O(B(R) + B(R)/M·B(S)); SMJ = sort+merge (great for pre-sorted/ranges); hash
 **Q30. EXPLAIN three nodes everyone must name.**
 Seq Scan, Index Scan, Index-Only Scan; estimate rows vs actual; buffers hit vs read.
 
-#### E. NoSQL & Distributed
+## E. NoSQL & Distributed
 
 **Q31. CAP & PACELC.**
 During a partition choose C or A; P not optional. Else latency vs consistency. CP: HBase, Spanner; AP: Cassandra/DynamoDB (tunable).
@@ -3396,7 +3583,7 @@ Make the hottest queries single-shard; hash for balance, range for locality; con
 **Q35. 2PC vs Saga.**
 2PC atomic but blocking + coordinator SPOF; Saga = local ACID + compensations → availability, eventual.
 
-#### F. Quick situational ("what would you do?")
+## F. Quick situational ("what would you do?")
 
 **Q36. Slow query.**
 EXPLAIN ANALYZE → node type → missing index → composite equality-then-range → covering payload → re-check stats/vacuum.
@@ -3410,17 +3597,21 @@ ROW_NUMBER() OVER (PARTITION BY natural_key ORDER BY updated_at DESC) rn = 1.
 **Q39. Reporting stale vs real-time trade-off.**
 Materialized view / aggregate tables refreshed on schedule vs live; state the freshness-vs-cost choice explicitly.
 
-#### How to practice this bank
+## How to practice this bank
 
 1. Cover the answer, answer verbally in ≤30s, then self-mark.
 2. Re-grind the SQL ones against `sql/` scripts until your output matches.
 3. For any question you stumble on, teach it to a rubber duck using its diagram (`diagrams/`).
 4. Track misses; re-test only the misses (spaced repetition).
-### SQL Practice Set — 20 drills with verified answers
+---
+
+SQL Practice Set — 20 drills with verified answers
+
+# SQL Practice Set — 20 drills with verified answers
 
 Solve on paper/terminal first; the answer + expected output is below each. Data = `sql/00-setup.sql`.
 
-#### Drills
+## Drills
 
 **1.** Employees earning more than the department average.
 **2.** Departments ordered by headcount.
@@ -3443,7 +3634,7 @@ Solve on paper/terminal first; the answer + expected output is below each. Data 
 **19.** Diff of each employee's salary vs the next-higher salary (LEAD).
 **20.** Median salary per department (percentile_cont).
 
-#### Answers (PostgreSQL, with expected output)
+## Answers (PostgreSQL, with expected output)
 
 **1.**
 ```sql
@@ -3525,14 +3716,18 @@ SELECT dept_id, PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY salary) AS median
 FROM employees GROUP BY dept_id;
 ```
 
-#### Verification loop
+## Verification loop
 
 Run `psql -d yourdb -f sql/03-practice-set.sql` (the executable copy) and diff your answers against the `-- >>>` comments.
-### Quick Revision Cheatsheet
+---
+
+Quick Revision Cheatsheet
+
+# Quick Revision Cheatsheet
 
 The entire course on two pages. Memorize before the interview; deep-dive docs live alongside.
 
-#### SQL
+## SQL
 
 ```
 exec order:  FROM->JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> LIMIT
@@ -3549,7 +3744,7 @@ distinct on: PG alternative for dedup by key keeping first row
 ```
 **LeetCode shapes:** nth value (LIMIT/OFFSET / MAX<MAX), top-N per group (RN<k), consecutive (LAG/self-join), gaps-islands (grp = val - rownum), rolling (frame), pivot (FILTER), division (double NOT EXISTS), latest-per-key (RN=1), MoM (LAG %).
 
-#### Theory
+## Theory
 
 ```
 keys:      super=unique | candidate=minimal | PK=chosen | prime=in any candidate
@@ -3568,7 +3763,7 @@ MVCC:      versions + snapshots; readers never block writers; SSI detects write-
 recovery:  WAL log-before-data; REDO committed/UNDO uncommitted; checkpoints; ARIES+CLR
 ```
 
-#### Storage & Query Processing
+## Storage & Query Processing
 
 ```
 page:      8KB slotted; heap vs sorted vs hash vs clustered
@@ -3583,7 +3778,7 @@ join cost: NLJ B(R)+(B(R)/M)B(S) | SMJ sort+merge | Hash B(R)+B(S), best for equ
 EXPLAIN:   Seq/Index/Index-Only scans; rows estimate vs actual; buffers hit/read
 ```
 
-#### NoSQL / Distributed
+## NoSQL / Distributed
 
 ```
 types:     KV(Redis/Dynamo) | Document(Mongo) | Column(Cassandra/HBase) | Graph(Neo4j)
@@ -3598,7 +3793,7 @@ Redis:     data structures, sorted set leaderboard, replicaof, AOF/RDB
 Cassandra: partition+clustering, LSM, tunable quorum, tombstone delete cost
 ```
 
-#### The 10 things to say perfectly
+## The 10 things to say perfectly
 
 1. Exec order of a SELECT.
 2. ACID with the "what breaks" consequence.
@@ -3610,11 +3805,15 @@ Cassandra: partition+clustering, LSM, tunable quorum, tombstone delete cost
 8. WAL recovery: redo + undo, CLRs redoable.
 9. CAP with PACELC and tunable-quorum engines.
 10. Shard-key choice + consistent hashing.
-### Rapid-Fire One-Liners (final polish)
+---
+
+Rapid-Fire One-Liners (final polish)
+
+# Rapid-Fire One-Liners (final polish)
 
 100 facts to fire back in under 10 seconds each. Grind these the morning of the interview.
 
-#### SQL (30)
+## SQL (30)
 1. `WHERE` filters rows; `HAVING` filters groups.
 2. `HAVING` supports aggregates; `WHERE` does not.
 3. Window funcs can't be used in `WHERE`/`GROUP BY`.
@@ -3646,7 +3845,7 @@ Cassandra: partition+clustering, LSM, tunable quorum, tombstone delete cost
 29. Rollup/CUBE add subtotal rows (PG/MySQL8+).
 30. `MERGE` = insert-or-update (PG15+, MySQL `ON DUPLICATE KEY`).
 
-#### Theory (35)
+## Theory (35)
 31. Superkey may carry extra attrs; candidate key is minimal.
 32. Prime attribute = part of any candidate key.
 33. 2NF kills partial dependency (composite-key subsets).
@@ -3683,7 +3882,7 @@ Cassandra: partition+clustering, LSM, tunable quorum, tombstone delete cost
 64. Group commit batches fsyncs.
 65. `SELECT ... FOR UPDATE` = pessimistic row lock.
 
-#### Storage / Performance (20)
+## Storage / Performance (20)
 66. B+ leaves hold data + linked chain; internal = keys only.
 67. B+ fan-out high ⇒ ~3-4 I/Os for point lookup.
 68. Clustered index = rows physically sorted (one/table).
@@ -3705,7 +3904,7 @@ Cassandra: partition+clustering, LSM, tunable quorum, tombstone delete cost
 84. TOAST moves big values out of the main row.
 85. Buffer pool LRU keeps hot pages resident.
 
-#### NoSQL / Distributed (15)
+## NoSQL / Distributed (15)
 86. CAP: choose Consistency or Availability during a partition; P is mandatory.
 87. PACELC: partition→C/A, else→latency vs consistency.
 88. Linearizable = single real-time-consistent order.
@@ -3723,11 +3922,15 @@ Cassandra: partition+clustering, LSM, tunable quorum, tombstone delete cost
 100. Multi-leader needs conflict resolution (LWW/CRDT/vector clocks).
 
 Recite 100/100 by voice; stumble on any → deep-dive doc.
-### LeetCode-SQL Solved Bank — 14 named problems with verified outputs
+---
+
+LeetCode-SQL Solved Bank — 14 named problems with verified outputs
+
+# LeetCode-SQL Solved Bank — 14 named problems with verified outputs
 
 The actual problems that appear verbatim in interviews (LeetCode labels in parens). Each: **statement → sample input → SQL → expected output**. All solutions run in `sql/05-leetcode-solved.sql` and were **executed against PostgreSQL** — every expected output below is verified.
 
-#### 1. Second Highest Salary (LeetCode 176)
+## 1. Second Highest Salary (LeetCode 176)
 
 Return the second-highest distinct salary; `NULL` if none.
 
@@ -3743,7 +3946,7 @@ SecondHighestSalary
 ```
 Empty edge: only one distinct salary → returns `NULL` (the `MAX` of an empty filtered set).
 
-#### 2. Rank Scores (178)
+## 2. Rank Scores (178)
 
 Assign `1,2,3,…` without gaps, ties share the rank.
 
@@ -3765,7 +3968,7 @@ FROM score ORDER BY 1 DESC;
 ```
 `RANK()` would produce `1,1,3,4,4,6,6` — the question demands no gaps.
 
-#### 3. Department Top Three Salaries (185)
+## 3. Department Top Three Salaries (185)
 
 Top 3 **distinct** salaries per department (ties allowed).
 
@@ -3785,7 +3988,7 @@ SELECT dept_id, emp_name FROM (
 ```
 `DENSE_RANK` + `PARTITION BY dept_id`, filter `dr <= 3`.
 
-#### 4. Consecutive Numbers (180)
+## 4. Consecutive Numbers (180)
 
 Numbers appearing at least 3 times **consecutively** (by id).
 
@@ -3802,7 +4005,7 @@ ConsecutiveNums
 ```
 (`1` appears at ids 1-3; the `2` trio at ids 6-7 is only two consecutive.)
 
-#### 5. Trips and Users (262)
+## 5. Trips and Users (262)
 
 For each day in `2013-10-01..2013-10-03`, the **cancellation rate** (non-banned client or driver), 2 decimals.
 
@@ -3828,7 +4031,7 @@ GROUP BY request_at ORDER BY 1;
 ```
 (With no banned-user table in this snippet, all rows qualify.) Point to make: `FILTER` for conditional counts, divide by total, `ROUND(x,2)`.
 
-#### 6. Employees Earning More Than Their Manager (181)
+## 6. Employees Earning More Than Their Manager (181)
 
 ```sql
 WITH e(emp_id,name,salary,manager_id) AS (SELECT * FROM (VALUES
@@ -3843,7 +4046,7 @@ Employee
  Joe
 ```
 
-#### 7. Duplicate Emails (182)
+## 7. Duplicate Emails (182)
 
 ```sql
 WITH p(email) AS (VALUES ('a@b.com'),('c@d.com'),('a@b.com'))
@@ -3855,7 +4058,7 @@ SELECT email FROM p GROUP BY email HAVING COUNT(*) > 1;
  a@b.com
 ```
 
-#### 8. Customers Who Never Order (183)
+## 8. Customers Who Never Order (183)
 
 ```sql
 WITH c(cid,name) AS (VALUES (1,'Joe'),(2,'Henry'),(3,'Sam'),(4,'Max')),
@@ -3869,7 +4072,7 @@ SELECT name AS Customers FROM c LEFT JOIN o ON c.cid = o.customer_id WHERE o.oid
  Sam
 ```
 
-#### 9. Delete Duplicate Emails (196)
+## 9. Delete Duplicate Emails (196)
 
 Keep the row with the smallest `id`.
 
@@ -3882,7 +4085,7 @@ SELECT * FROM p ORDER BY id;
 -- id | email     => 1 a@b.com ; 2 c@d.com
 ```
 
-#### 10. Rising Temperature (197)
+## 10. Rising Temperature (197)
 
 Yesterday's temperature strictly lower than today's.
 
@@ -3899,7 +4102,7 @@ WHERE w1.temp > w2.temp;
  4
 ```
 
-#### 11. Exchange Seats (626)
+## 11. Exchange Seats (626)
 
 Swap adjacent ids; last odd row keeps its place.
 
@@ -3921,7 +4124,7 @@ FROM s ORDER BY id;
   5 | Jeames
 ```
 
-#### 12. Human Traffic of Stadium (601)
+## 12. Human Traffic of Stadium (601)
 
 Three or more consecutive rows with `people >= 100`.
 
@@ -3937,7 +4140,7 @@ ORDER BY d;
 ```
 `>>>` (2,150),(3,120),(4,120) — only the island of 3+ rows survives (d 8,9 is only 2 long).
 
-#### 13. Capital Gain/Loss (1393) with PIVOT `FILTER`
+## 13. Capital Gain/Loss (1393) with PIVOT `FILTER`
 
 ```sql
 WITH st(day,opr,amount) AS (VALUES ('2020-01-01','Buy',1000),('2020-01-02','Sell',1300),('2020-01-03','Buy',1000),('2020-01-04','Sell',1100))
@@ -3950,7 +4153,7 @@ FROM st;
  400
 ```
 
-#### 14. Friend Requests II (602) with value-based joins
+## 14. Friend Requests II (602) with value-based joins
 
 ```sql
 WITH fr(user_id,friend) AS (VALUES (1,2),(1,3),(2,1),(3,2),(4,5),(5,4))
@@ -3965,16 +4168,20 @@ GROUP BY u ORDER BY num DESC, u LIMIT 1;
 ```
 Design point: a friendship appears twice (symmetric rows) — count with UNION ALL self-views, don't multiply by 2.
 
-#### How to use this bank
+## How to use this bank
 
 1. Cover the SQL, write it from memory, compare.
 2. Rewrite each against the **`sql/05-leetcode-solved.sql`** copy and let PostgreSQL check outputs for you.
 3. For ones you miss, re-derive the *shape*: `MAX<MAX`, `DENSE_RANK+PARTITION`, `LAG` chains, gaps-islands `d - ROW_NUMBER`, pivot `FILTER`, anti-join `IS NULL`.
-### Mock Interview — Simulated 45-Minute DB Round
+---
+
+Mock Interview — Simulated 45-Minute DB Round
+
+# Mock Interview — Simulated 45-Minute DB Round
 
 Do this seated, timed, single-take, out loud. Then grade yourself with the rubric.
 
-#### The round
+## The round
 
 **Interviewer:** "Thanks for coming in. Let's start with a warm-up: write me a query. Given a table of employees (id, name, dept_id, salary, hire_date) and departments (id, dept_name), find the highest-paid employee per department. If two tie for the top salary, return all of them."
 
@@ -3992,7 +4199,7 @@ WHERE e.r = 1;
 ```
 (Use `RANK`, not `ROW_NUMBER`, because "if tied, return all" → that gives you all top rows.)
 
-#### Questions leaked (answer out loud, in order, before reading the model answers)
+## Questions leaked (answer out loud, in order, before reading the model answers)
 
 1. Would an index on (dept_id, salary DESC) help this query? What would the plan look like?
 2. Explain the difference between `RANK`, `DENSE_RANK`, `ROW_NUMBER` in one sentence each.
@@ -4003,7 +4210,7 @@ WHERE e.r = 1;
 7. Your analytics store is a Postgres replica that is 10 minutes behind the primary. What changed? (hint: is it a `replay` issue or a `receiving` issue? check `pg_stat_replication`. What is a "replication slot"?)
 8. How do you make a 3-layer app (Postgres → cache → analytics) consistent, given the single writer?
 
-#### Model answers (repeat each line before moving on)
+## Model answers (repeat each line before moving on)
 
 1. Yes — the window only touches the `employees` rows for each dept in index order; plan = `WindowAgg` over an `Index Scan (Backward)` with no Sort; join is a single `Nested Loop`. (If you instead did a `GROUP BY` + `ARRAY_AGG(name)` you'd need the extra sort — the index wins.)
 2. `RANK` = gaps (1,1,3), `DENSE_RANK` = dense (1,1,2), `ROW_NUMBER` = arbitrary tiebreak (1,2,3).
@@ -4014,7 +4221,7 @@ WHERE e.r = 1;
 7. Replication lag: check `pg_stat_replication` (`sent_lsn`/`write_lsn`/`flush_lsn`), not just wallclock. Lag usually from a replica running heavy queries (WalSender limit) or `wal_keep_size` / a stale replication slot. Fix: add capacity, throttle queries, cap slots.
 8. Single writer pattern: the DB is the single **fact**; changes propagate via **outbox+CDC** (see `04-cdc-data-pipelines`), the cache/service layer is *derived* and idempotently rebuilt — never dual-write.
 
-#### Rubric (grade 0–3 each)
+## Rubric (grade 0–3 each)
 
 | Dimension | 0 | 1 | 2 | 3 |
 |---|---|---|---|---|
@@ -4025,20 +4232,19 @@ WHERE e.r = 1;
 | **Communication** | rambling | structured | explicit answer–reason–tradeoff | anticipates follow-ups |
 
 > Score ≥ 13 in one take: you are ready for a DB round. Score < 10: revisit `04-transactions`, `05-storage-indexing`, `06-nosql`, `04-cdc-data-pipelines`, then re-take. Re-run the mock with `sql/05-leetcode-solved.sql` open and the `EXPLAIN` walkthrough as your study partner.
-
 ---
 
-## 08 · Engine-Specific
+PostgreSQL vs MySQL — engine-specific interview answers
 
-### PostgreSQL vs MySQL — engine-specific interview answers
+# PostgreSQL vs MySQL — engine-specific interview answers
 
 When an interviewer says "you wrote Postgres/MySQL — what happens inside?" they want **engine internals**, not "it's a database." This doc gives you the exact per-engine mechanisms, side by side, with runnable proof where possible.
 
-#### 1. The one-paragraph positioning (memorize)
+## 1. The one-paragraph positioning (memorize)
 
 **PostgreSQL** is a feature-rich, standards-heavy relational database with one unified storage engine (heap + MVCC via XID/tuple versions), a mature cost-based optimizer, extensibility (JSONB, GIN/GiST, table partitioning, custom types, extensions), and the closest thing to a research-grade `EXPLAIN` available in production. **MySQL (InnoDB)** is an economy-of-scale workhorse: index-organized tables (clustered by PK), MVCC with undo-log + gap locks for REPEATABLE READ, and a plugin engine architecture (InnoDB default; MyISAM memory; MEMORY; etc.) tuned for web-scale read-write mixes under LAMP/cloud stacks.
 
-#### 2. Big-picture differences table
+## 2. Big-picture differences table
 
 | Dimension | PostgreSQL | MySQL (InnoDB) |
 |---|---|---|
@@ -4059,24 +4265,24 @@ When an interviewer says "you wrote Postgres/MySQL — what happens inside?" the
 | Auto-increment | `BIGSERIAL` / identity | `AUTO_INCREMENT` (per-table counter) |
 | Merging syntax | `INSERT ... ON CONFLICT` | `INSERT ... ON DUPLICATE KEY UPDATE` |
 
-#### 3. MVCC spelled out per engine (the "deep" answer)
+## 3. MVCC spelled out per engine (the "deep" answer)
 
-##### PostgreSQL
+### PostgreSQL
 - Every row carries hidden columns: **`xmin`** (creating txn), **`xmax`** (deleting/locking txn), **`ctid`** (physical pointer).
 - An UPDATE = insert a **new tuple version** + mark old one dead (`xmax` set). A txn reads the version visible per its snapshot (`xmin/xmax` vs snapshot's xid).
 - Old versions are physical copies — this is why bloat happens and why **VACUUM** reclaims them; "dead" tuples remain until vacuumed/purged.
 - Snapshot visibility: `SELECT * FROM pg_stat_activity; pg_stat_progress_vacuum` show live state; check `age(datfrozenxid)`.
 
-##### MySQL InnoDB
+### MySQL InnoDB
 - MVCC via **undo log**: committed versions of rows are reconstructed by UNDO records, not by inline copies.
 - The clustered index keeps the *current* row; older versions are materialized from undo when a snapshot needs them.
 - Purge thread removes undo beyond active snapshots (GC analog).
 - `innodb_buffer_pool_size` is the big cache knob; `innodb_rollback_segments` govern concurrency.
 
-##### Interview contrast
+### Interview contrast
 "Postgres stores old row versions **in the table** (dead tuples → bloat → vacuum); InnoDB stores old versions **in the undo log** and purges them. Both give readers a snapshot without blocking writers. The visible difference is Postgres tables can bloat from churn and need VACUUM; InnoDB is more compact under churn but undo build-up can grow the undo tablespace."
 
-#### 4. Locking contrast InnoDB vs PG
+## 4. Locking contrast InnoDB vs PG
 
 **InnoDB lock granules (the gap-lock answer):**
 
@@ -4091,7 +4297,7 @@ InnoDB RR blocks phantoms *structurally* with next-key locks. Postgres RR (MVCC 
 
 Ask this as a contrast and you win: "Phantoms in MySQL are blocked by next-key locks at RR; in Postgres the snapshot hides them at RR, but Postgres RR does not achieve serializability — write-skew is possible — so you go SERIALIZABLE/SSI."
 
-#### 5. UPDATE/INSERT differences you'll be tested on
+## 5. UPDATE/INSERT differences you'll be tested on
 
 ```sql
 -- PostgreSQL UPSERT
@@ -4122,7 +4328,7 @@ INSERT INTO departments (dept_name) VALUES ('Ops') RETURNING dept_id, dept_name;
 DELETE FROM departments WHERE dept_id=5 RETURNING dept_id;
 ```
 
-#### 6. JSONB vs JSON — the actual engineering answer
+## 6. JSONB vs JSON — the actual engineering answer
 
 - JSON (both) = accepted text; you reparse on every access.
 - **`jsonb`** (PG, MySQL's `JSON` is actually stored as binary too in 5.7+/8.0) = parsed, indexed:
@@ -4138,7 +4344,7 @@ DELETE FROM departments WHERE dept_id=5 RETURNING dept_id;
 - Indexing: GIN `@>` contains, `jsonb_path_ops` smaller; B-tree on `(payload->>'email')` for equality.
 - MySQL alternative: generated/stored columns + virtual index per JSON path.
 
-#### 7. Full-text search contrast
+## 7. Full-text search contrast
 
 ```sql
 -- PG: tsvector/tsquery + GIN + rank
@@ -4150,7 +4356,7 @@ ORDER BY ts_rank DESC;
 SELECT * FROM posts WHERE MATCH(title, body) AGAINST('database indexing' IN NATURAL LANGUAGE MODE);
 ```
 
-#### 8. EXPLAIN sample (short PG vs shorter MySQL)
+## 8. EXPLAIN sample (short PG vs shorter MySQL)
 
 ```sql
 EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)
@@ -4159,27 +4365,26 @@ GROUP BY d.dept_name;
 ```
 Generate your own and read bottom-up. PG shows `rows` estimate, `actual rows`, `Buffers`. MySQL: `EXPLAIN ANALYZE SELECT ...` similar operator tree. Both lean on `rows examined` (MySQL) / estimate accuracy (PG).
 
-#### 9. When to choose which (the final-round answer)
+## 9. When to choose which (the final-round answer)
 
 - **Pick PostgreSQL when** you need rich types (JSONB, arrays, ranges), FTS, custom data types, advanced partitioning, extensions, window-heavy analytical queries, or research-grade EXPLAIN for tuning; also when you want transactional DDL and multi-version correctness debates with SSI.
 - **Pick MySQL when** the org's operational stack (LAMP, managed RDS tuning, replication topology, enormous read replica fleets, mature tooling) is MySQL-centric, or when InnoDB's clustered layout + compact undo MVCC gives predictable point-lookup latency at web scale, and you value simplicity/ops maturity over feature surface.
 - Say the honest line: "Both are excellent; the decision is about the workload patterns and existing ops, not raw capability."
 
-#### Exercises
+## Exercises
 
 1. Explain why InnoDB secondary-index lookups need a PK fetch but PG secondary lookups jump to the heap `ctid`.
 2. Take an UPDATE-heavy table: argue whether it bloats in PG's heap-MVCC or InnoDB's undo approach, and what maintenance fixes it.
 3. Write the same "last order per customer" top-N in both dialects and identify the syntax differences (RETURNING, ON CONFLICT vs ON DUPLICATE, `::` cast vs CAST).
-
 ---
 
-## 09 · OLAP & Warehousing
+OLAP, Warehousing & Columnar Storage
 
-### OLAP, Warehousing & Columnar Storage
+# OLAP, Warehousing & Columnar Storage
 
 Interviewers separate "transaction (OLTP) people" from "analytics (OLAP) people" here. Know the two worlds, the star schema, why columns beat rows for analytics, and the SQL cubes.
 
-#### 1. OLTP vs OLAP vs HTAP — the exact boundary
+## 1. OLTP vs OLAP vs HTAP — the exact boundary
 
 | | OLTP (Online Transaction Processing) | OLAP (Online Analytical Processing) |
 |---|---|---|
@@ -4193,7 +4398,7 @@ Interviewers separate "transaction (OLTP) people" from "analytics (OLAP) people"
 
 **HTAP** = one engine doing both (e.g., TiDB, Columnstore hybrids, Postgres's columnar forks like Citus/'Columnar'); always a pitch — "single copy, no ETL copy, hybrid scans."
 
-#### 2. Row-oriented vs column-oriented storage — the core mechanism
+## 2. Row-oriented vs column-oriented storage — the core mechanism
 
 **Row store:** values of one row stored contiguously.
 
@@ -4221,7 +4426,7 @@ col hire_date: [2020-01-15, 2021-03-10, ...]
 
 Rules of thumb: compression 5–20x on text/numeric columns; count/avg/sum over one column scan N rows = N/B blocks read column-wise vs N blocks row-wise (B = tuple/block). This is *the* mechanism answer for "why is analytics on warehouse cheaper."
 
-#### 3. Star vs Snowflake schema
+## 3. Star vs Snowflake schema
 
 **Star** — a central **fact table** (measures + dimension FKs) surrounded by **dimension tables** (descriptive, denormalized).
 
@@ -4268,13 +4473,13 @@ CREATE TABLE fact_sales (
 
 Answer pattern: "Star for velocity and BI ergonomics; snowflake where dimension hierarchy is deep and storage matters."
 
-#### 4. Fact table design rule
+## 4. Fact table design rule
 
 - Facts/measures: numeric, additive (`SUM`), non-additive (`AVG`/ratio — compute from sums), semi-additive (balances).
 - Grain = the level of a fact row: **define the grain first** ("one row per order line"). Never mix grains in one fact (sums then lie).
 - Slowly Changing Dimensions (SCD): Type 2 (new row per version) gives full history — the "how do you track price/name changes" answer.
 
-#### 5. SQL grouping cubes — GROUPING SETS, ROLLUP, CUBE
+## 5. SQL grouping cubes — GROUPING SETS, ROLLUP, CUBE
 
 The SQL features that do multi-level subtotals in one pass.
 
@@ -4305,7 +4510,7 @@ SELECT year, CASE WHEN GROUPING(year) = 1 THEN 'ALL-YEARS' ELSE year::text END g
 
 PostgreSQL and MySQL (8.0) both support these; they are a favorite "do you know warehouse SQL" probe.
 
-#### 6. Partitions & materialized pre-aggregation (warehouse ops)
+## 6. Partitions & materialized pre-aggregation (warehouse ops)
 
 ```sql
 -- range partition by month for pruning (PG)
@@ -4315,7 +4520,7 @@ CREATE TABLE fact_sales_2024 PARTITION OF fact_sales
 - Partition pruning confines scans to relevant months — the warehouse's answer to "why is my `WHERE month='2024-03'` fast."
 - **Materialized aggregates**: pre-join + pre-aggregate the daily rollup, `REFRESH MATERIALIZED VIEW CONCURRENTLY`.
 
-#### 7. Warehouse engines quick board
+## 7. Warehouse engines quick board
 
 | Engine | Style | Notes |
 |---|---|---|
@@ -4325,27 +4530,26 @@ CREATE TABLE fact_sales_2024 PARTITION OF fact_sales
 | Redshift | columnar on PG heritage | Sortkeys/distkeys matter |
 | Postgres | row | OLAP done with careful partitioning + materialized views |
 
-#### 8. Interview one-liners (say them back)
+## 8. Interview one-liners (say them back)
 
 - "OLTP optimizes for transactions; OLAP for aggregations; columnar storage turns `SUM(salary)` from reading every row to scanning one compressed column."
 - "Star schema = denormalized dims around a fact; define the grain before you define the columns."
 - "ROLLUP/CUBE/GROUPING SETS compute many group totals in one scan instead of N scans."
 
-#### Exercises
+## Exercises
 
 1. Convert a report query (revenue by product-category × month) into star DDL with a defined grain.
 2. Write GROUPING SETS that produce: monthly, per-region, and grand total in a single query; verify subtotal rows with GROUPING().
 3. Justify columnar for a 10-billion-row timeseries scan vs row-store, citing compression and column-pruning.
-
 ---
 
-## 10 · Database Security
+Database Security — roles, privileges, SQL injection, backups
 
-### Database Security — roles, privileges, SQL injection, backups
+# Database Security — roles, privileges, SQL injection, backups
 
 Security is a real interview lane (and your background). Know how a database *enforces* access, how to exploit-and-fix SQL injection, and how data is protected at rest/in transit and recovered.
 
-#### 1. Roles & privileges — the access-control model
+## 1. Roles & privileges — the access-control model
 
 PostgreSQL uses **roles** (users = roles with LOGIN). Two independent privilege axes: **object privileges** (per table/view/function) and **database-level** (connect, create, temp).
 
@@ -4369,7 +4573,7 @@ GRANT USAGE, CREATE ON SCHEMA analytics TO analyst;
 2. `REVOKE` undoes; `REVOKE ALL ... FROM ...` clears.
 3. **The principle as an interview answer:** "least privilege — grant per role, never blanket PUBLIC, and revoke default schema-usage from public where needed."
 
-#### 2. Encapsulating access — views, security definer, RLS
+## 2. Encapsulating access — views, security definer, RLS
 
 - **Views as row/column filtering:** expose a view with only needed columns (see SQL doc) — simplest row-level-ish layer.
 - **Row-Level Security (RLS)** is the real per-row mechanism:
@@ -4384,19 +4588,19 @@ ALTER TABLE employees ENABLE ROW LEVEL SECURITY;
 - **`SECURITY DEFINER` functions:** run with the function owner's privileges (used for carefully-guarded helpers) — always say "risk: escalation; restrict + lint harder."
 - **Column-level grants:** `GRANT SELECT (name, email) ON customers TO support` — columns you don't list are invisible/hidden-enough.
 
-#### 3. Password & auth hygiene to mention
+## 3. Password & auth hygiene to mention
 
 - Store **hashes** (bcrypt/scrypt/argon2id), never plaintext; salt per user.
 - Connection encryption: TLS/SSL; `sslmode=require/verify-full`; MySQL `require ssl`.
 - Credential handling: secrets managers, no creds in source (`.env`-style stays out of git), least-privilege service accounts.
 - Audit via `pg_audit` / MySQL general log for sensitive paths.
 
-#### 4. SQL injection — the full exploit-and-defend story
+## 4. SQL injection — the full exploit-and-defend story
 
 **The bug:** application concatenates user input into SQL text.
 
 ```python
-### VULNERABLE
+# VULNERABLE
 q = f"SELECT * FROM users WHERE email = '{email}' AND password_hash = '{pwd}'"
 ```
 Input `email = "' OR 1=1 --"` turns it into:
@@ -4411,7 +4615,7 @@ SELECT * FROM users WHERE email = '' OR 1=1 -- ' AND password_hash = '...'
 
 ```python
 cur.execute("SELECT * FROM users WHERE email = %s AND password_hash = %s", (email, pwd))   # psycopg2
-### MySQLdb:  cur.execute("... WHERE email = %s AND password_hash = %s", (email, pwd))
+# MySQLdb:  cur.execute("... WHERE email = %s AND password_hash = %s", (email, pwd))
 ```
 
 2. **Stored procedures** — force a fixed SQL shape; ORM with bound parameters same effect.
@@ -4421,7 +4625,7 @@ cur.execute("SELECT * FROM users WHERE email = %s AND password_hash = %s", (emai
 
 **Detection trap:** `' OR 1=1 --` still shows up in logs; blind injection uses timing — DBs with `statement_timeout` (PG) mitigate runaway.
 
-#### 5. Data-at-rest protection
+## 5. Data-at-rest protection
 
 - **Transparent Data Encryption (TDE)**: AES at the file/page level (MySQL Enterprise TDE; PG via `pg_tde`/file-system/dm-crypt). Say it protects "copy the disk" theft, not DB-granted access.
 - Field-level encryption in app (sensitive PII) with keys in a KMS; leverage **pgcrypto** for hashing (`crypt()`/`gen_salt('bf')`).
@@ -4433,7 +4637,7 @@ SELECT crypt('secret', gen_salt('bf', 10));   -- bcrypt hash
 
 - Backups must be encrypted & access-controlled too — plaintext dumps defeat everything.
 
-#### 6. Backup & recovery (the ops answer)
+## 6. Backup & recovery (the ops answer)
 
 **PostgreSQL:**
 ```bash
@@ -4450,13 +4654,13 @@ pg_restore -d dbname db.dump                                     # restore custo
 
 **The recovery quiz answer:** "RPO = how much data you can lose (WAL/binlog cadence); RTO = how fast you're back (restore speed vs log replay). Pick per criticality; test the restore."
 
-#### 7. Auditing & anomaly fundamentals
+## 7. Auditing & anomaly fundamentals
 
 - `pg_stat_statements` for query tracking; `pg_audit` for DDL/DML audit trail.
 - Track: failed logins, large result sets, unusual time-of-day access, `SELECT *` on sensitive tables.
 - MySQL: general_log (dev only), `performance_schema`.
 
-#### 8. Interview Q&A
+## 8. Interview Q&A
 
 **Q: How do you prevent your app from dropping tables with the DB user it connects as?**
 Least privilege: app role has only SELECT/INSERT/UPDATE/DELETE on app tables — no DDL, no `pg_catalog` manipulation; DDL happens with a separate migration role from CI.
@@ -4467,24 +4671,23 @@ Parameterized = bind protocol (structure sent once, values later); prepared = pa
 **Q: RLS vs a WHERE clause in every query?**
 The app's WHERE is bypassable by any code path; RLS is enforced **by the database engine per role**, so every query — dashboards, reports, code — respects the policy. Combined with `SECURITY DEFINER` carefully.
 
-#### Exercises
+## Exercises
 
 1. Write a safe login query in your language's driver (bound params), then show the injection string and why it fails against it.
 2. Build polices for `employees` (analyst sees only own-tenant rows; HR sees all) and enable RLS; test with two roles.
 3. Simulate a `pg_dump` + restore into a scratch DB, then verify a row survived; describe how PITR would change RPO.
-
 ---
 
-## 11 · Database Architecture, Ops & Pipelines
+End-to-End Query Lifecycle
 
-### End-to-End Query Lifecycle
+# End-to-End Query Lifecycle
 
 The question that separates people who memorized topics from people who understand a database:
 **"Walk me through everything that happens when you run a SELECT."**
 
 This doc traces one query from the application down to the disk page, tying together topics from every other folder.
 
-#### 1. Client hits the wire
+## 1. Client hits the wire
 
 1. Client opens a TCP connection to the server (Postgres: port 5432).
 2. Server authenticates (SCRAM-SHA-256 in PG 14+, legacy MD5, cert, GSSAPI/LDAP).
@@ -4495,7 +4698,7 @@ This doc traces one query from the application down to the disk page, tying toge
 
 **Prepared statements** (`PREPARE`, `$` parameters, driver `prepare()`): parse + plan are cached, so repeated queries reuse the plan. That is both a **performance** and a **security** win — parameterized input cannot inject SQL.
 
-#### 2. Connection pooling (before the DB sees it)
+## 2. Connection pooling (before the DB sees it)
 
 A backend process is expensive (fork + context). PgBouncer keeps a small pool of idle backend connections:
 
@@ -4506,17 +4709,17 @@ A backend process is expensive (fork + context). PgBouncer keeps a small pool of
 
 > Interview angle: "500 app pods each want a connection — what happens without a pool?" — The DB wakes 500 backends. A pool sized to the `max_connections` budget (default 100) lets all 500 apps share ~50 actual connections.
 
-#### 3. Parser
+## 3. Parser
 
 SQL text becomes a parse tree: tokenizer splits into keywords/identifiers/literals; grammar builds the tree and rejects bad syntax, e.g. `SELECT * FORM employees;` → "syntax error at or near FORM".
 
-#### 4. Analyzer / Rewriter
+## 4. Analyzer / Rewriter
 
 - Resolves identifiers to catalog objects (table `employees`, column `name`); catches unknown names.
 - Checks permissions (table/column GRANTs).
 - Expands views and `*` into their defining queries.
 
-#### 5. Planner / Optimizer — the interesting part
+## 5. Planner / Optimizer — the interesting part
 
 1. Generates **alternative plans**: nested-loop / hash / merge join; seq vs index vs bitmap-heap scan.
 2. **Estimates rows**: `estimated rows = total rows x selectivity(predicate)`, using `pg_class.reltuples/relpages` and `pg_stats` histograms + most-common-values. Stats come from `ANALYZE` — an un-analyzed table makes the optimizer guess wrong.
@@ -4524,7 +4727,7 @@ SQL text becomes a parse tree: tokenizer splits into keywords/identifiers/litera
 
 The plan tree reads bottom-up; verified real plans are in `05-storage-indexing/05-explain-walkthrough.md`.
 
-#### 6. Executor
+## 6. Executor
 
 Walks the plan tree in a pull-based (Volcano) model:
 - **Scan nodes** pull tuples (Seq / Index / Index-Only / Bitmap Heap).
@@ -4532,28 +4735,32 @@ Walks the plan tree in a pull-based (Volcano) model:
 - **Aggregate / Sort / Limit** post-process.
 - Stops pulling as soon as `LIMIT` is satisfied — a `LIMIT 10` on an indexed column often never reads more than 10 index entries.
 
-#### 7. Storage engine + buffer pool
+## 7. Storage engine + buffer pool
 
 - Every read goes through the **shared buffer pool** (`shared_buffers`, default 128 MB); a cached page avoids disk I/O. Dirty pages are written back later (possibly by background writer / checkpoint).
 - **Slotted pages**: a page (8 KB) holds an array of item pointers + tuple data.
 - **Row visibility** is decided via the MVCC snapshot (see `04-transactions-concurrency`): the executor only sees tuples whose `xmin/xmax` are valid for the transaction snapshot. This is why an aggressive cache can lag after `COMMIT` — visibility, not just the buffer pool.
 
-#### 8. Returning the result
+## 8. Returning the result
 
 Rows are encoded (Postgres: binary or text) and streamed to the client; the driver parses them into language objects. `COMMIT` happens in the client connection: the server writes the WAL record, marks the transaction end, and returns `COMMIT` to the client.
 
-#### Interview wiring
+## Interview wiring
 
 Question: **"A slow query — how do you debug it?"** Answer using this whole chain:
 1. Is it the connection or the query? (check `pg_stat_activity` for idle-in-transaction / long-running.)
 2. `EXPLAIN (ANALYZE, BUFFERS)` the query — where do the rows/cost go?
 3. Are stats fresh? (`ANALYZE`; a changing local `WHERE col = $1` with `$1` scanned anyway often means a cast is blocking the index — see 03.)
 4. Fix at the right layer: index, query rewrite (sargable predicate, better join), schema (avoid bloat), or workload (connection pooling, prepared statements).
-### Database Day-2 Ops — Monitoring, Pooling, Migrations, Bloat, Stats
+---
+
+Database Day-2 Ops — Monitoring, Pooling, Migrations, Bloat, Stats
+
+# Database Day-2 Ops — Monitoring, Pooling, Migrations, Bloat, Stats
 
 Topic that decides database-engineer / SDE-DB interviews: what you do **after** the app is shipped. All SQL verified against PostgreSQL 18.
 
-#### 1. Monitoring — what to run when something is slow
+## 1. Monitoring — what to run when something is slow
 
 ```sql
 -- Who is connected and what are they doing? (run this first)
@@ -4577,7 +4784,7 @@ SELECT pg_terminate_backend(1234);-- kill the connection
 -- 1234 is a real pid from pg_stat_activity
 ```
 
-#### 2. Locks — who is blocking whom
+## 2. Locks — who is blocking whom
 
 ```sql
 SELECT a.pid, b.pid AS blocker, a.locktype, a.mode,
@@ -4604,7 +4811,7 @@ UPDATE lock_demo SET id = 2 WHERE id = 1;
 ```
 Fix: `pg_cancel_backend` can kill an idle-in-transaction holder; `pg_terminate_backend` as the last resort. There is no way to acquire the lock, and `lock_timeout` lets you give up gracefully (recommend setting it in app connections).
 
-#### 3. Autovacuum and bloat
+## 3. Autovacuum and bloat
 
 Postgres does **not** overwrite rows; MVCC leaves dead tuples until VACUUM reclaims them. `VACUUM` (with autovacuum launcher on by default) frees space; **`VACUUM FULL` rewrites the table** and locks it — not for production during traffic.
 
@@ -4620,7 +4827,7 @@ ORDER BY n_dead_tup DESC;
 
 Cost-based vacuum throttling means a large table may take a long time. Triggers example: an ETL that `UPDATE`s every row every night → index+table balloon → point your checklist to `pg_stat_user_tables` and schedule a maintenance `VACUUM` after the job.
 
-#### 4. Index and query stats — find the hot queries
+## 4. Index and query stats — find the hot queries
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS pg_stat_statements;  -- needs shared_preload_libraries
@@ -4634,7 +4841,7 @@ LIMIT 10;
 ```
 This is the answer to "which query should I tune first?" — not your guess, the data.
 
-#### 5. FOR SHARE — read locks for row-level race safety
+## 5. FOR SHARE — read locks for row-level race safety
 
 `SELECT ... FOR SHARE` takes a **shared lock**: other readers may read, but a concurrent `FOR UPDATE` / `FOR SHARE`/`DELETE`/`UPDATE` on the same rows **blocks**. Use it when you read a row and want it to not be updated between read and commit:
 
@@ -4650,7 +4857,7 @@ UPDATE lock_demo SET id = 3 WHERE id = 1;          -- HANGS
 ```
 Distinction vs `FOR UPDATE`: `FOR SHARE` allows other shared-lock takers (both are readers); `FOR UPDATE` blocks even those. Anti-pattern: locking more than you need → contention; always acquire in a consistent order (prevents deadlock cycles).
 
-#### 6. CTE materialization — `MATERIALIZED` vs `INLINE`
+## 6. CTE materialization — `MATERIALIZED` vs `INLINE`
 
 Modern PG 12+ **inlines** non-recursive CTEs by default (a CTE referenced once is like a subquery — the optimizer can reorder it). Force a one-time materialization when you must snapshot rows or when the CTE is expensive and referenced multiple times:
 
@@ -4662,7 +4869,7 @@ SELECT count(*) FROM m UNION ALL SELECT count(*) FROM m;  -- m computed once
 - `NOT MATERIALIZED` (default for non-recursive): inlined, predicates can be pushed down.
 - Interview line: "a referenced-once CTE has no perf meaning vs a subquery in PG; only repetitive/recursive references care."
 
-#### 7. Migrations — zero-downtime schema changes
+## 7. Migrations — zero-downtime schema changes
 
 Squash the classic failure: **`ALTER TABLE ... ADD COLUMN NOT NULL DEFAULT`** locks writes on a big table in PG < 11 (a full rewrite). In PG 11+ adding a column with a *constant* default is metadata-only + fast. But a **DEFAULT using a volatile function** still rewrites.
 
@@ -4676,13 +4883,17 @@ The expand-contract pattern for big tables:
 3. **Contract:** `ALTER TABLE orders DROP COLUMN legacy_col;`
 
 Tooling: Flyway / Liquibase version scripts that run exactly once (checksummed), `CREATE INDEX CONCURRENTLY` (non-blocking, cannot run in a transaction), `ALTER TABLE ... ADD CONSTRAINT` can be `NOT VALID` + `VALIDATE CONSTRAINT` to avoid locking scans.
-### App-Side Performance Debugging — From a Slow API to the Fix
+---
+
+App-Side Performance Debugging — From a Slow API to the Fix
+
+# App-Side Performance Debugging — From a Slow API to the Fix
 
 The interview that echoes your full-stack profile: "a REST endpoint suddenly got slow — walk me through it." Answers here integrate application + database layers.
 
-#### The 7 classic anti-patterns
+## The 7 classic anti-patterns
 
-##### 1. N+1 queries
+### 1. N+1 queries
 ```sql
 -- Antipattern: fetch 100 orders, then run 1 extra query PER order for the customer.
 -- That is 1 + 100 queries with 100 round-trips.
@@ -4690,10 +4901,10 @@ The interview that echoes your full-stack profile: "a REST endpoint suddenly got
 Application-side fix: **join** (or `JOIN FETCH` in ORM) the data you display; if you only need some rows, join with `LEFT JOIN` and de-dup in the app.
 Interview detect: `COUNT(*)` of statements logged jumps linearly with the page size. ORM hint: verify the ORM actually emits ONE query (log it).
 
-##### 2. SELECT * with a wide table
+### 2. SELECT * with a wide table
 Ban in production SQL: shipping 40 columns when 3 are displayed wastes I/O + transfer + revalidation. Use explicit column lists.
 
-##### 3. Implicit casts killing an index
+### 3. Implicit casts killing an index
 ```sql
 -- index on created_at::date, but a query with created_at = '2024-01-01' does:
 --   WHERE created_at >= '2024-01-01' AND created_at < '2024-01-02'
@@ -4701,7 +4912,7 @@ Ban in production SQL: shipping 40 columns when 3 are displayed wastes I/O + tra
 ```
 Even worse: `WHERE id_column = 'abc'` (text literal vs integer column) forces a per-row cast. Fix: bind the **parameter**, not cast the column. Watch for `EXPLAIN` showing "Seq Scan on ... Filter: col = colx::type" — the Filter explains it.
 
-##### 4. Deep OFFSET pagination
+### 4. Deep OFFSET pagination
 ```sql
 -- OFFSET 500000 LIMIT 20: PostgreSQL scans and discards 500k matching rows to fetch page 25,000.
 ```
@@ -4711,17 +4922,17 @@ WHERE id > :last_seen_id ORDER BY id LIMIT 20;
 ```
 (Index-friendly; no OFFSET; stable under concurrent writes if you order by a unique key.)
 
-##### 5. OR / LIKE conditions that defeat an index
+### 5. OR / LIKE conditions that defeat an index
 - `LIKE '%foo%'` can't use a B-tree index (need full-text/pg_trgm/custom).
 - `OR a = x OR b = y` is often better handled as `IN`, `UNION ALL` of two indexed branches, or the `OR` rewrite with the same index leading both sides. Check the plan: if BOTH branches would index-scan, `OR` is fine; if one side is unindexed, the planner falls back to seq scan.
 
-##### 6. COUNT(*) over the whole table
+### 6. COUNT(*) over the whole table
 `SELECT count(*) FROM orders` **never** uses an index meaningfully — it scans every row (or version). For a summary, use `pg_class` (approximate), a maintained counter table, or a materialized view.
 
-##### 7. Lock contention from overly long transactions
+### 7. Lock contention from overly long transactions
 App code holding a transaction open while calling remote APIs — see `02-db-ops-day2`; the "idle in transaction" row is the signature. Keep transactions short; hold exactly what the transaction needs.
 
-#### A realistic debug walkthrough (your local PG)
+## A realistic debug walkthrough (your local PG)
 
 Create the reproduction:
 ```sql
@@ -4757,7 +4968,7 @@ Step 4 — verify the *whole* feature line: re-run the endpoint, log query count
 
 Guardrailing: a tiny test table or *not re-running ANALYZE* sends you to the wrong conclusion — probe real row counts and re-check `EXPLAIN` after each change.
 
-#### Anti-pattern summary table
+## Anti-pattern summary table
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
@@ -4768,11 +4979,15 @@ Guardrailing: a tiny test table or *not re-running ANALYZE* sends you to the wro
 | TRANSACTION open during external calls | long transaction | keep txn short, release locks early |
 | heavy UPDATE/DELETE workload | bloat | see autovacuum in day-2 ops |
 | `SELECT count(*)` always slow | full scan | maintained counter / matview |
-### CDC & Data Pipelines — Change Data Capture in Practice
+---
+
+CDC & Data Pipelines — Change Data Capture in Practice
+
+# CDC & Data Pipelines — Change Data Capture in Practice
 
 When every 2-tier app hits 3 tiers (OLTP → stream → analytics/search), the interview question becomes "how does the OLTP data get to your analytics/store consistently?" That is **change data capture** (CDC).
 
-#### 1. The dual-write problem
+## 1. The dual-write problem
 
 Antipattern: application "writes to Postgres, then also writes to Elasticsearch/Kafka/redis" in the same code path.
 
@@ -4782,7 +4997,7 @@ app:  BEGIN; INSERT INTO orders; COMMIT;      --- DB ok
 ```
 Two independent writes can't be **atomic**. If the app crashes between them, the sink is permanently behind (or the DB never had it). The requirement: *exactly-once-ish*, or at least *no lost* events.
 
-#### 2. The outbox pattern (relational-file fix, no extra infra)
+## 2. The outbox pattern (relational-file fix, no extra infra)
 
 Write the "event" inside the same transaction as the business row, then a forwarder reads it from the **outbox table** and publishes:
 
@@ -4812,7 +5027,7 @@ Result: `INSERT INTO orders (...)` atomically also inserts an outbox row **in th
 - Pros: no new technology; exactly-once-sourced (business row + event commit together); idempotent consumers make it effectively-once.
 - Cons: extra table + poller lag; ordering is per-aggregate, not global.
 
-#### 3. Logical decoding — Postgres's native CDC
+## 3. Logical decoding — Postgres's native CDC
 
 PG `pgoutput` plugin exports a **logical stream of row changes** from the WAL, without the side effects of a trigger:
 
@@ -4829,20 +5044,20 @@ Postgres (logical replication slot / wal_level=logical)
 ```
 The Debezium **Debezium-connector snapshot** reads an initial consistent copy, then streams new changes from the slot; a Slots are never dropped while the connector processes them, guarding against lost data but **risking slot growth** if the sink dies.
 
-#### 4. Envelope format mental model
+## 4. Envelope format mental model
 
 The classic Debezium event for a change is `{before, after, op(u/c/d), ts_ms, source}`, letting consumers:
 - **upsert** (op=u), **delete** (op=d) with tombstones for log-compacted topics,
 - map `source.ts_ms` to a **reproducible event time** for warehouse load,
 - do exactly-once by keying on the **PK s.t. Kafka log compaction dedupes** stale states.
 
-#### 5. Ordering & idempotency rules for consumers
+## 5. Ordering & idempotency rules for consumers
 
 - **Order is per-key, not global** — same-PK events arrive in order.
 - Consumers must be **idempotent** (processing an already-processed event twice = no change). Log-compaction at the Kafka layer handles event-per-key semantics.
 - The record key is the entity PK/gen. A delete is often followed by a **tombstone**; expect Kafka log-compacted topics to be :KEY: based.
 
-#### 6. Interview answers in one line
+## 6. Interview answers in one line
 
 | Question | Answer |
 |---|---|
@@ -4852,11 +5067,15 @@ The classic Debezium event for a change is `{before, after, op(u/c/d), ts_ms, so
 | "Ordering?" | Per-key; global ordering is impossible across partitions without a bottleneck. |
 
 All SQL verified on PostgreSQL 18 (the outbox trigger fires for each `orders` INSERT; `published` defaults false so a poller can reliably claim them via `FOR UPDATE SKIP LOCKED`).
-### Feature Store & ML-Ready Data Modeling
+---
+
+Feature Store & ML-Ready Data Modeling
+
+# Feature Store & ML-Ready Data Modeling
 
 For ML-side interviews (your profile). The database is not just for reports — it is the source of training features and online inference lookups. This is often asked as "how do you get labeled training data that is *point-in-time correct*?"
 
-#### 1. Online vs offline feature store
+## 1. Online vs offline feature store
 
 | | **Offline** | **Online** |
 |---|---|---|
@@ -4868,7 +5087,7 @@ For ML-side interviews (your profile). The database is not just for reports — 
 
 Key selling point: **one definition, two paths** — the offline table *and* the online table are produced by the same transformation code, so training and serving features never drift.
 
-#### 2. Point-in-time correctness (the classic trap)
+## 2. Point-in-time correctness (the classic trap)
 
 The bug: joining features to labels by "latest value now" instead of "value **as of the label time**".
 
@@ -4881,14 +5100,14 @@ Example — you predict whether a user churns (label at `2026-01-10`), and use `
 
 Point-in-time join (ASOF J1): `feature_ts <= label_ts`, one per feature column. Feature stores (Featureform, Feast) and warehouses (ASOF JOIN) back this; Delta Lake/Spark often need manual guard.
 
-#### 3. Schema forms that matter
+## 3. Schema forms that matter
 
 - **Entity table**: one row per entity, slow-changing attributes (user profile, current plan).
 - **Event table**: one row per event/timestamp (purchase, click, log-in) — the source of aggregates.
 - **Feature view**: a query over entity+event tables (7-day spend, count of logins) materialized both offline and online.
 - **Label/serving tables**: hold the target (churn flag) + predictions, keyed by the same entity id.
 
-#### 4. From DB to serving — the pipeline shape
+## 4. From DB to serving — the pipeline shape
 
 ```
 OLTP (orders/events) → CDC → Kafka → feature store (stream agg)
@@ -4899,21 +5118,22 @@ Stream agg           └──────────────┐           
 ```
 Design interview answer: "the training set is produced by ASOF joins in the warehouse; the online serving copy is a hot KV store updated by the same stream — consistency is 'near-real-time', nobody needs blocking exactly-once at 9?ms."
 
-#### 5. Embeddings & vector reuse
+## 5. Embeddings & vector reuse
 
 If features include embeddings (NLP/vision), store them **once** (vector store or JSONB) and reference them — don't recompute in the training run. See `06-nosql/06-vector-databases-rag.md` for HNSW/pgvector mechanics; the feature-store twist is versioning: **embedding_model + embed_ts** columns, because re-running an old training script with a new embedding model silently changes the distribution.
 
-#### 6. Relevance metric your repo should be able to state
+## 6. Relevance metric your repo should be able to state
 
 “Point-in-time correctness, one-definition, dual-path (offline batch + online serving), and versioned embeddings” — three sentences that cover a full ML-infra DB question.
-
 ---
 
-## Appendix — SQL Scripts (all PostgreSQL-verified)
+Companion SQL Scripts (all PostgreSQL-verified)
 
-> Setup first, then run each file in order. Expected outputs are in the comments.
+# Companion SQL Scripts (all PostgreSQL-verified)
 
-### 00-setup.sql
+> Run `01` setup first, then each file in order. Expected outputs live in the comments.
+
+## 00-setup.sql
 
 ```sql
 -- =====================================================================
@@ -4960,8 +5180,7 @@ INSERT INTO employees (emp_id, name, dept_id, manager_id, salary, hire_date, cit
     (10, 'Judy',  2, 3,     92000.00, '2021-08-08', 'Mumbai');
 ```
 
-
-### 01-joins.sql
+## 01-joins.sql
 
 ```sql
 -- =====================================================================
@@ -5039,8 +5258,7 @@ WHERE d.location IS NOT NULL;          -- NoDept excluded -> acts like INNER
 DELETE FROM employees WHERE emp_id = 11;  -- cleanup test row
 ```
 
-
-### 02-aggregation-window.sql
+## 02-aggregation-window.sql
 
 ```sql
 -- =====================================================================
@@ -5110,8 +5328,7 @@ FROM employees
 ORDER BY salary DESC;
 ```
 
-
-### 03-practice-set.sql
+## 03-practice-set.sql
 
 ```sql
 -- =====================================================================
@@ -5192,8 +5409,7 @@ SELECT dept_id, PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY salary)::NUMERIC(10,
 FROM employees GROUP BY dept_id ORDER BY dept_id;
 ```
 
-
-### 04-leetcode-patterns.sql
+## 04-leetcode-patterns.sql
 
 ```sql
 -- =====================================================================
@@ -5264,8 +5480,7 @@ FROM employees;
 -- >>> 3 | 3 | 2 | 2
 ```
 
-
-### 05-leetcode-solved.sql
+## 05-leetcode-solved.sql
 
 ```sql
 -- =====================================================================
@@ -5354,8 +5569,7 @@ FROM st;
 -- >>> 400
 ```
 
-
-### 06-concurrency-labs.sql
+## 06-concurrency-labs.sql
 
 ```sql
 -- =====================================================================
@@ -5469,17 +5683,15 @@ SELECT COUNT(*) FROM employees;
 --   WHEN 3 THEN 95000 WHEN 4 THEN 88000 WHEN 5 THEN 78000 WHEN 6 THEN 82000
 --   WHEN 7 THEN 70000 WHEN 8 THEN 65000 WHEN 9 THEN 125000 WHEN 10 THEN 92000 END;
 ```
-
-
 ---
 
-## Appendix — Research & References
+Research Notes & Link Library
 
-### Research Notes & Link Library
+# Research Notes & Link Library
 
 Curated sources gathered during research (URLs verified accessible). Bookmark these — they are the *authoritative* backup for every claim in this repo.
 
-#### Theory Courses (the real foundation)
+## Theory Courses (the real foundation)
 
 | Source | Link | What it gives you |
 |---|---|---|
@@ -5490,7 +5702,7 @@ Curated sources gathered during research (URLs verified accessible). Bookmark th
 | Stanford CS245 | https://cs245.stanford.edu/ | Principles of data-intensive systems |
 | Berkeley CS186 | https://cs186berkeley.net/ | Hands-on SQL + DB internals with labs |
 
-#### SQL Practice Platforms
+## SQL Practice Platforms
 
 | Platform | Link | Why |
 |---|---|---|
@@ -5500,19 +5712,19 @@ Curated sources gathered during research (URLs verified accessible). Bookmark th
 | SQLZoo | https://sqlzoo.net/ | Interactive, instant execution |
 | Mode SQL Tutorial | https://mode.com/sql-tutorial/ | Best free *analytics* SQL course (window fns) |
 
-#### PostgreSQL Internals
+## PostgreSQL Internals
 
 - MVCC docs — https://www.postgresql.org/docs/current/mvcc.html
 - Use The Index, Luke! — https://use-the-index-luke.com/ (the indexing bible; also MySQL/Oracle/SQL Server)
 - Citus blog — https://www.citusdata.com/blog/ (PG performance, sharding)
 - depesz EXPLAIN walkthroughs — https://www.depesz.com/tag/explain/
 
-#### MySQL / InnoDB
+## MySQL / InnoDB
 
 - InnoDB locking docs — https://dev.mysql.com/doc/refman/8.0/en/innodb-locking.html (record/gap/next-key locks)
 - Percona blog — https://www.percona.com/blog/ (perf, deadlocks, InnoDB internals)
 
-#### NoSQL & Distributed
+## NoSQL & Distributed
 
 - Apache Cassandra docs — https://cassandra.apache.org/doc/latest/
 - DynamoDB whitepaper (2007) — https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf (consistent hashing origin)
@@ -5520,19 +5732,19 @@ Curated sources gathered during research (URLs verified accessible). Bookmark th
 - MongoDB manual — https://www.mongodb.com/docs/manual/ + free University courses https://university.mongodb.com/
 - Jepsen consistency analyses — https://jepsen.io/consistency (rigorous consistency-model breakdowns)
 
-#### System Design & Engineering Blogs
+## System Design & Engineering Blogs
 
 - system-design-primer — https://github.com/donnemartin/system-design-primer
 - Stripe engineering blog — https://stripe.dev/blog
 - Airbnb engineering — https://medium.com/airbnb-engineering
 
-#### Blogs / Books that build intuition
+## Blogs / Books that build intuition
 
 - Let's Build a Simple Database — https://cstack.github.io/db_tutorial/ (build a SQLite clone in C; B-tree + paging in your head)
 - DDIA learning notes — https://github.com/keyvanakbary/learning-notes/blob/master/books/designing-data-intensive-applications.md (Martin Kleppmann summary)
 - Database Internals (Alex Petrov) notes site — https://www.databass.dev/ (B-trees, LSM trees)
 
-#### Self-test loop (interview week)
+## Self-test loop (interview week)
 
 1. Read a doc here → write the SQL/answer from memory → check against `sql/` scripts and docs.
 2. Solve 5+ LeetCode SQL problems daily from the Top SQL 50.
@@ -5540,23 +5752,23 @@ Curated sources gathered during research (URLs verified accessible). Bookmark th
 4. Read one section of DDIA notes per day for the distributed-database round.
 5. Explain every diagram in `diagrams/` out loud — teaching is the true test.
 
-
 ---
 
-### 7-day study plan
+# Diagram Index
 
-| Day | Focus | Deliverable |
-|---|---|---|
-| 1 | 01-SQL (above) | run `sql/01` + `04`, top-N & gaps-islands solved from memory |
-| 2 | 02 + 03 design | normalize a denormalized example by hand; write DDL for e-commerce |
-| 3 | 04 transactions | go live: two psql sessions — anomalies, FOR UPDATE, deadlock, SSI |
-| 4 | 05 storage & indexing | re-read the EXPLAIN walkthrough; compute join cost by hand |
-| 5 | 06 NoSQL + distributed | pick systems for 3 use cases; PACELC pitch |
-| 6 | 07 practice | 01 master bank out loud + 04 rapid-fire x2; 06 mock round |
-| 7 | mock day | 5 LeetCode SQL; trace a query end-to-end (11); debug a slow query; CDC pipeline |
+Editable Excalidraw files in `diagrams/` (open at [excalidraw.com](https://excalidraw.com)) — open the matching one while reading each chapter:
 
-> Theory + terminal = confident answers. Legends for the Excalidraw diagrams: `sql-execution-order`, `bplus-tree`, `transaction-states`, `2pl-phases`, `deadlock-cycle`, `precedence-graph`, `joins-venn`, `cap-theorem`, `replication-sharding`.
+| Diagram | Best with |
+|---|---|
+| `sql-execution-order` | Chapter I — SQL evaluation pipeline |
+| `joins-venn` | Chapter I — join set semantics |
+| `bplus-tree` / `2pl-phases` | Chapters IV–V — structure + locking |
+| `transaction-states` / `precedence-graph` | Chapter IV — serializability |
+| `deadlock-cycle` | Chapter IV — deadlock demo |
+| `cap-theorem` / `replication-sharding` | Chapter VI — distribution |
+
+Mermaid diagrams are embedded inline throughout for native GitHub rendering.
 
 ## License
 
-Education use. All practice schemas and content are self-authored.
+Education use. All practice schemas and content are self-authored. Copyright (c) 2026 Aditya Shirsatrao.
