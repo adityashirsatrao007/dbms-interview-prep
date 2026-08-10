@@ -1,7 +1,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/DBMS-Interview%20Prep-blue?style=for-the-badge" alt="DBMS Interview Prep"/>
   <img src="https://img.shields.io/badge/SQL%20Verified-PostgreSQL-orange?style=for-the-badge" alt="Verified against PostgreSQL"/>
-  <img src="https://img.shields.io/badge/topics-30%2B-green?style=for-the-badge" alt="30+ topics"/>
+  <img src="https://img.shields.io/badge/topics-40%2B-green?style=for-the-badge" alt="40+ topics"/>
 </p>
 
 # Database Management Systems — Complete Interview Prep
@@ -20,7 +20,11 @@ flowchart LR
     D --> E["05 · Storage, Indexing & Query Optimization"]
     E --> F["06 · NoSQL & Distributed"]
     F --> G["07 · Practice & Revision"]
+    G --> H["08 · Engine-Specific"]
+    G --> I["09 · OLAP & Warehousing"]
+    G --> J["10 · Database Security"]
     A -.- S["sql/ · runnable & verified scripts"]
+    word ["research-grounded references + Excalidraw/Mermaid diagrams"]
 ```
 
 ## Table of contents
@@ -35,6 +39,8 @@ flowchart LR
 | [05-ddl-dml-views-indexes.md](01-sql-fundamentals/05-ddl-dml-views-indexes.md) | DDL/DML/DCL/TCL, constraints, views, materialized views |
 | [06-advanced-sql-interview-patterns.md](01-sql-fundamentals/06-advanced-sql-interview-patterns.md) | the 12 LeetCode shapes (nth value, gaps-islands, division, pivot…) |
 | [07-sql-edge-cases-and-traps.md](01-sql-fundamentals/07-sql-edge-cases-and-traps.md) | NULL three-valued logic, NOT IN trap, BETWEEN off-by-ones, engine quirks |
+| [08-postgres-advanced-sql.md](01-sql-fundamentals/08-postgres-advanced-sql.md) | LATERAL, string_agg/array_agg, JSONB operators + GIN, full-text search |
+| [09-procedures-triggers-plpgsql.md](01-sql-fundamentals/09-procedures-triggers-plpgsql.md) | stored functions/procedures, PL/pgSQL anatomy, triggers, NEW/OLD, security-definer |
 
 ### 02 · Relational Model
 | File | Covers |
@@ -67,6 +73,7 @@ flowchart LR
 | [02-indexing-deep-dive.md](05-storage-indexing/02-indexing-deep-dive.md) | clustered vs non-clustered, covering indexes, when indexes get ignored, GIN/GiST/BRIN |
 | [03-btree-bplus-lsm.md](05-storage-indexing/03-btree-bplus-lsm.md) | B-tree vs B+ vs LSM, split/merge, cost per query shape |
 | [04-hashing-query-processing.md](05-storage-indexing/04-hashing-query-processing.md) | hashing, cost model, NLJ/SMJ/Hash joins **with cost formulas**, EXPLAIN |
+| [05-explain-walkthrough.md](05-storage-indexing/05-explain-walkthrough.md) | **real** EXPLAIN plans read bottom-up — seq vs index scan, join/agg nodes |
 
 ### 06 · NoSQL & Distributed
 | File | Covers |
@@ -75,6 +82,8 @@ flowchart LR
 | [02-cap-consistency.md](06-nosql/02-cap-consistency.md) | CAP, PACELC, consistency ladder, BASE, quorums |
 | [03-distributed-sharding-replication.md](06-nosql/03-distributed-sharding-replication.md) | shard-key choice, consistent hashing, 2PC vs Saga vs Outbox |
 | [04-nosql-deep-dive.md](06-nosql/04-nosql-deep-dive.md) | MongoDB, Redis, Cassandra, DynamoDB — the decisive facts |
+| [05-replication-ha-postgres.md](06-nosql/05-replication-ha-postgres.md) | streaming vs logical replication, Patroni/repmgr, failover, MySQL binlog |
+| [06-vector-databases-rag.md](06-nosql/06-vector-databases-rag.md) | embeddings, ANN (HNSW/IVF), pgvector, RAG pipeline design |
 
 ### 07 · Practice & Revision
 | File | Covers |
@@ -83,6 +92,22 @@ flowchart LR
 | [02-sql-practice-questions.md](07-practice/02-sql-practice-questions.md) | 20 SQL drills with answers + expected output |
 | [03-quick-revision-cheatsheet.md](07-practice/03-quick-revision-cheatsheet.md) | the whole course on ~2 pages |
 | [04-rapid-fire-one-liners.md](07-practice/04-rapid-fire-one-liners.md) | 100 ten-second answers — grind the morning of |
+| [05-leetcode-sql-solved-bank.md](07-practice/05-leetcode-sql-solved-bank.md) | **14 named LeetCode problems** — statement, sample input, verified output |
+
+### 08 · Engine-Specific
+| File | Covers |
+|---|---|
+| [01-postgres-vs-mysql.md](08-engine-specific/01-postgres-vs-mysql.md) | MVCC mechanism contrast (tuples vs undo), InnoDB gap/next-key locks, JSONB vs JSON, indexes, UPSERT/RETURNING, when-to-pick |
+
+### 09 · OLAP & Warehousing
+| File | Covers |
+|---|---|
+| [01-olap-oltp-column-store.md](09-olap-warehousing/01-olap-oltp-column-store.md) | OLTP vs OLAP vs HTAP, row vs columnar storage (compression/SIMD), star vs snowflake + facts/grain, ROLLUP/CUBE/GROUPING SETS, warehouses board |
+
+### 10 · Database Security
+| File | Covers |
+|---|---|
+| [01-roles-sqlinjection-backup.md](10-database-security/01-roles-sqlinjection-backup.md) | roles/privileges, RLS policies, column grants, **SQL injection exploit + parameterization defense**, TDE/pgcrypto, pg_dump + PITR, backup/RPO/RTO |
 
 ### sql/ — runnable & verified scripts (PostgreSQL)
 | File | Contents |
@@ -92,6 +117,8 @@ flowchart LR
 | [02-aggregation-window.sql](sql/02-aggregation-window.sql) | RANK patterns, running totals, LAG/LEAD, NTILE |
 | [03-practice-set.sql](sql/03-practice-set.sql) | all 20 drills, executable |
 | [04-leetcode-patterns.sql](sql/04-leetcode-patterns.sql) | the 12 patterns, executable |
+| [05-leetcode-solved.sql](sql/05-leetcode-solved.sql) | the 14 solved LeetCode problems, PostgreSQL-verified |
+| [06-concurrency-labs.sql](sql/06-concurrency-labs.sql) | **live two-session labs**: read committed, repeatable read, lost update, FOR UPDATE, deadlock, SSI write-skew |
 
 Run it all:
 
@@ -101,6 +128,8 @@ psql -U postgres -f sql/01-joins.sql
 psql -U postgres -f sql/02-aggregation-window.sql
 psql -U postgres -f sql/03-practice-set.sql
 psql -U postgres -f sql/04-leetcode-patterns.sql
+psql -U postgres -f sql/05-leetcode-solved.sql
+# concurrency labs need TWO terminals — open sql/06-concurrency-labs.sql and follow
 ```
 
 ## Diagrams
@@ -131,11 +160,11 @@ Editable **Excalidraw** diagrams (open in [excalidraw.com](https://excalidraw.co
 |---|---|---|
 | 1 | 01-SQL entire folder | run `sql/01` + `04`, top-N & gaps-islands solved from memory |
 | 2 | 02 + 03 design | normalize a denormalized example by hand; write DDL for e-commerce |
-| 3 | 04 transactions | go live: two psql sessions, test READ COMMITTED vs SERIALIZABLE + FOR UPDATE |
-| 4 | 05 storage & indexing | EXPLAIN every `sql/` query; compute join cost by hand |
-| 5 | 06 NoSQL + distributed | pick systems for 3 use cases; write the CAP/PACELC pitch |
-| 6 | 07 practice | 01 master bank out loud + 04 rapid-fire ×2 |
-| 7 | mock day | solve 5 LeetCode SQL + teach the diagrams to a rubber duck |
+| 3 | 04 transactions | go live: run `sql/06-concurrency-labs.sql` in two psql sessions — anomalies, FOR UPDATE, deadlock, SSI |
+| 4 | 05 storage & indexing | EXPLAIN every `sql/` query (`05-explain-walkthrough`); compute join cost by hand |
+| 5 | 06 NoSQL + distributed | pick systems for 3 use cases; PACELC pitch; read replication-HA + vector/RAG docs |
+| 6 | 07 practice | 01 master bank out loud + 04 rapid-fire ×2; grind 05 solved bank |
+| 7 | mock day | 5 LeetCode SQL + teach the diagrams to a rubber duck; skim 08–10 (engine, OLAP, security) |
 
 > Concurrency is best learned live: open two psql sessions, run the anomaly scripts, and watch locks/aborts happen. Theory + terminal = confident answers.
 
