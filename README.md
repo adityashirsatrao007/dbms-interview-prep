@@ -10,7 +10,7 @@
 
 A comprehensive, complete guide to **database management systems** for interviews at MNCs and FAANG companies — the complete study vault. From **bare-metal storage to distributed SQL**, every answer explained with reasoning, tables, diagrams, and PostgreSQL-verified outputs.
 
-_Based on the gaps every DBMS candidate hits: pure theory with no terminal, and pure SQL with no theory. Everything below is inline — one document, in study order, with the verified scripts at the end._
+_Everything below is inline — one document, in study order, with the verified scripts at the end. Covers theory, engine-specifics, OLAP, security, replication/HA, architecture, ops, CDC and feature stores._
 
 # Table of contents
 
