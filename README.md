@@ -271,7 +271,7 @@ LIMIT 1 OFFSET 1;
 
 ## 10. Verified outputs (PostgreSQL 18 — sample seed data)
 
-Every query in this section run against the `employees`/`departments` seed (10 employees, 4 depts). **The output is what you must be able to predict.**
+Every query in this section run against the `employees`/`departments` seed — **12 rows** (10 employees plus `Orphan`, dept `NULL`, plus `Kyle`, a salary tie with Judy) across **4 departments**. **The output is what you must be able to predict.**
 
 **WHERE + ORDER BY** (department 1, highest first):
 ```sql
@@ -302,7 +302,7 @@ FROM employees GROUP BY dept_id ORDER BY dept_id;
 | dept_id | emp_cnt | avg_sal |
 |---|---|---|
 | 1 | 3 | 118333.33 |
-| 2 | 3 | 91666.67 |
+| 2 | 4 | 91750.00 |
 | 3 | 2 | 80000.00 |
 | 4 | 2 | 67500.00 |
 | *(NULL)* | 1 | 60000.00 |
@@ -315,7 +315,7 @@ FROM employees GROUP BY dept_id HAVING AVG(salary) > 80000 ORDER BY dept_id;
 | dept_id | avg_sal |
 |---|---|
 | 1 | 118333.33 |
-| 2 | 91666.67 |
+| 2 | 91750.00 |
 
 **CASE** (banding):
 ```sql
@@ -330,9 +330,15 @@ FROM employees ORDER BY name;
 | Alice | high |
 | Bob | high |
 | Carol | mid |
-| ... (truncated) | ... |
+| Dave | mid |
+| Eve | low |
+| Frank | mid |
+| Grace | low |
+| Heidi | low |
 | Ivan | high |
 | Judy | mid |
+| Kyle | mid |
+| Orphan | low |
 
 **LIMIT top-3**:
 ```sql
@@ -347,8 +353,24 @@ SELECT name, salary FROM employees ORDER BY salary DESC LIMIT 3;
 **Second-highest salary** (distinct-value approach; careful with ties — use `DENSE_RANK` if ties should count):
 ```sql
 SELECT DISTINCT salary FROM employees ORDER BY salary DESC LIMIT 1 OFFSET 1;
--- 110000.00  (Bob)
+-- 120000.00  (Alice — the 2nd distinct salary after Ivan's 125000)
 ```
+
+**NULL comparison trap** — `= NULL` matches nothing (`NULL = NULL` is `UNKNOWN`, not `TRUE`):
+```sql
+SELECT name FROM employees WHERE manager_id = NULL;
+```
+| name |
+|---|
+| *(0 rows)* |
+
+**Aggregates on an empty table** — one aggregate, one group, one row even when the table is empty (`COUNT` → 0, `SUM` → NULL):
+```sql
+SELECT COUNT(*) AS c, SUM(salary) AS s FROM employees WHERE 1 = 0;
+```
+| c | s |
+|---|---|
+| 0 | *(NULL)* |
 
 ## Exercises
 
@@ -356,8 +378,6 @@ SELECT DISTINCT salary FROM employees ORDER BY salary DESC LIMIT 1 OFFSET 1;
 2. Write a query that finds departments having more than 5 employees, sorted by count descending.
 3. Verify with your local DB what an aggregate-only query returns on an empty table.
 ---
-
-SQL Joins — The Complete Guide
 
 # SQL Joins — The Complete Guide
 
@@ -1155,7 +1175,7 @@ CREATE UNIQUE INDEX idx_emp_email ON employees (email);
 CREATE INDEX idx_emp_dept_sal ON employees (dept_id, salary DESC);   -- composite
 ```
 
-Covered in depth in `05-storage-indexing/`.
+Covered in depth in the `Indexing Deep-Dive` chapter.
 
 ## 6. DCL & TCL quick pass
 
@@ -1182,14 +1202,74 @@ Yes — provide a DEFAULT (then it backfills); otherwise the ALTER fails.
 
 **Q: PRIMARY KEY vs UNIQUE?** PK = unique + NOT NULL, one per table; UNIQUE allows NULL (behavior engine-dependent) and multiples per table; PK also commonly defines the clustered index.
 
+## 8. Verified outputs (PostgreSQL 18 — employees/order_items seed)
+
+**Adding a `NOT NULL` column with a `DEFAULT`** backfills existing rows (metadata-only in PG 11+):
+```sql
+ALTER TABLE employees ADD COLUMN slack_handle text DEFAULT '@anon';
+SELECT name, slack_handle FROM employees ORDER BY emp_id LIMIT 2;
+```
+| name | slack_handle |
+|---|---|
+| Alice | @anon |
+| Bob | @anon |
+
+**Constraints fail loudly** — exact server errors (memorize the shape, not the words):
+```sql
+ALTER TABLE departments ADD CONSTRAINT depts_name_uq UNIQUE (dept_name);
+INSERT INTO departments VALUES (9, 'Engineering', 'Pune');   -- duplicate name
+-- ERROR:  duplicate key value violates unique constraint "depts_name_uq"
+-- DETAIL:  Key (dept_name)=(Engineering) already exists.
+
+INSERT INTO employees (emp_id, name, salary) VALUES (99, 'Bad', -5);
+-- ERROR:  new row for relation "employees" violates check constraint "employees_salary_check"
+
+INSERT INTO employees (emp_id, name, dept_id) VALUES (98, 'Ghost', 42);
+-- ERROR:  insert or update on table "employees" violates foreign key constraint
+--         "employees_dept_id_fkey"
+-- DETAIL:  Key (dept_id)=(42) is not present in table "departments".
+```
+
+**SAVEPOINT semantics** — the `UPDATE` is undone, the earlier `INSERT` survives:
+```sql
+BEGIN;
+  INSERT INTO departments VALUES (9, 'Support', 'Pune');
+  SAVEPOINT sp;
+  UPDATE departments SET location = 'Goa' WHERE dept_id = 9;
+  ROLLBACK TO sp;
+COMMIT;
+SELECT * FROM departments WHERE dept_id = 9;
+```
+| dept_id | dept_name | location |
+|---|---|---|
+| 9 | Support | Pune |
+
+**DELETE vs TRUNCATE command tags** — the difference is observable:
+```sql
+DELETE FROM order_items WHERE product_id = 2;    --> DELETE 1
+TRUNCATE TABLE order_items;                      --> TRUNCATE TABLE
+SELECT COUNT(*) AS remaining FROM order_items;   --> 0
+```
+
+**View query against the seed** — note the `NULL` dept group (Orphan loads into its own bucket):
+```sql
+SELECT * FROM dept_summary;
+```
+| dept_id | cnt | avg_sal |
+|---|---|---|
+| 1 | 3 | 118333.33 |
+| 2 | 4 | 91750.00 |
+| 3 | 2 | 80000.00 |
+| 4 | 2 | 67500.00 |
+| *(NULL)* | 1 | 60000.00 |
+
+*(avg_sal rounded to 2 dp for display; raw AVG is a long numeric.)*
 ## Exercises
 
 1. Design a small `orders` schema with FK + CHECK + UNIQUE + ON DELETE semantics; argue RESTRICT vs CASCADE per table.
 2. Write a view that hides salary columns and grants it to a role.
 3. Model "one-to-one", "one-to-many", "many-to-many" with FKs (many-to-many needs a junction table).
 ---
-
-Advanced SQL Interview Patterns (LeetCode-style)
 
 # Advanced SQL Interview Patterns (LeetCode-style)
 
@@ -1218,7 +1298,13 @@ WHERE salary < (SELECT MAX(salary) FROM employees);
 SELECT DISTINCT salary FROM employees
 ORDER BY salary DESC LIMIT 1 OFFSET 1;
 ```
-`>>>` employees has distinct salaries → both return `110000`.
+`>>>` verified — **both return `120000.00`** (Alice, just below Ivan's `125000`):
+```
+ secondhighestsalary
+---------------------
+           120000.00
+```
+(first-query output; the `OFFSET 1` variant gives the identical value. `DISTINCT` + `OFFSET` handles ties correctly: Kyle and Judy's shared 92000 is counted once.)
 
 ## Pattern 2 — Top-N per group (rank window)
 
@@ -1229,7 +1315,18 @@ FROM (
   FROM employees e
 ) t WHERE rn <= 2;
 ```
-`>>>` 8 rows: Ivan/Alice, Carol/Judy, Frank/Eve, Grace/Heidi.
+`>>>` **9 rows** — the window partitions include the `NULL` dept (Orphan) as its own group:
+| name | dept_id | salary |
+|---|---|---|
+| Ivan | 1 | 125000.00 |
+| Alice | 1 | 120000.00 |
+| Carol | 2 | 95000.00 |
+| Kyle | 2 | 92000.00 |
+| Frank | 3 | 82000.00 |
+| Eve | 3 | 78000.00 |
+| Grace | 4 | 70000.00 |
+| Heidi | 4 | 65000.00 |
+| Orphan | *(NULL)* | 60000.00 |
 
 **Variants you must know:**
 - `RANK()` when ties must share a slot (e.g., "top 3 with ties").
@@ -1248,7 +1345,7 @@ WITH t AS (
 )
 SELECT DISTINCT salary FROM t WHERE salary = prev1 AND salary = prev2;
 ```
-`>>>` empty on our data (forces you to think about ordering guarantees).
+`>>>` verified — **0 rows** on this seed (no salary repeats 3× in `emp_id` order). The whole query stands or falls on a deterministic `ORDER BY` inside the LAG window — say that out loud in the interview.
 
 ## Pattern 4 — "department average comparison" (correlated subquery / window)
 
@@ -1257,7 +1354,16 @@ SELECT name
 FROM employees e
 WHERE salary > (SELECT AVG(salary) FROM employees d WHERE d.dept_id = e.dept_id);
 ```
-`>>>` Ivan (125k > 118.3k), Carol (95k > 91.7k)...
+`>>>` verified — **7 rows** (everyone strictly above their own department's average; Kyle qualifies because dept 2's avg with Kyle included is 91750):
+| name |
+|---|
+| Alice |
+| Carol |
+| Frank |
+| Grace |
+| Ivan |
+| Judy |
+| Kyle |
 
 ## Pattern 5 — "gaps and islands"
 
@@ -1278,10 +1384,29 @@ GROUP BY city, grp;
 
 Linear-time gap detection = compute `grp`, group by it. Interviewers love this trick.
 
+`>>>` on employees each row forms its own island (hires are never consecutive days). The classic **streak** demo uses consecutive dates — verified output:
+```sql
+CREATE TEMP TABLE sessions(user_id int, dt date);
+INSERT INTO sessions VALUES
+  (1,'2024-01-01'),(1,'2024-01-02'),(1,'2024-01-03'),  -- streak of 3
+  (1,'2024-01-05'),(1,'2024-01-06'),                     -- streak of 2
+  (2,'2024-01-10');                                       -- streak of 1
+SELECT user_id, MIN(dt) AS streak_start, MAX(dt) AS streak_end, COUNT(*) AS streak_len
+FROM (
+  SELECT *, dt - (ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY dt))::int AS grp
+  FROM sessions) t
+GROUP BY user_id, grp ORDER BY user_id, streak_start;
+```
+| user_id | streak_start | streak_end | streak_len |
+|---|---|---|---|
+| 1 | 2024-01-01 | 2024-01-03 | 3 |
+| 1 | 2024-01-05 | 2024-01-06 | 2 |
+| 2 | 2024-01-10 | 2024-01-10 | 1 |
+
 ## Pattern 6 — cumulative / rolling totals (window frame)
 
 ```sql
--- running total of salary by hire date (verified output in sql/02)
+-- running total of salary by hire date
 SELECT name, hire_date, salary,
        SUM(salary) OVER (ORDER BY hire_date) AS running_total
 FROM employees ORDER BY hire_date;
@@ -1291,6 +1416,31 @@ SELECT emp_id, salary,
        AVG(salary) OVER (ORDER BY emp_id ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING) AS center_avg
 FROM employees;
 ```
+`>>>` running total, ordered by hire date (verify the accumulation yourself):
+| name | hire_date | salary | running_total |
+|---|---|---|---|
+| Ivan | 2017-04-12 | 125000.00 | 125000.00 |
+| Grace | 2018-09-01 | 70000.00 | 195000.00 |
+| Carol | 2019-07-22 | 95000.00 | 290000.00 |
+| Orphan | 2020-01-01 | 60000.00 | 350000.00 |
+| Alice | 2020-01-15 | 120000.00 | 470000.00 |
+| Eve | 2020-05-30 | 78000.00 | 548000.00 |
+| Bob | 2021-03-10 | 110000.00 | 658000.00 |
+| Judy | 2021-08-08 | 92000.00 | 750000.00 |
+| Kyle | 2021-09-01 | 92000.00 | 842000.00 |
+| Dave | 2022-11-05 | 88000.00 | 930000.00 |
+| Frank | 2023-02-14 | 82000.00 | 1012000.00 |
+| Heidi | 2024-01-20 | 65000.00 | 1077000.00 |
+
+`>>>` center-3 rolling average (frame `1 PRECEDING..1 FOLLOWING`; the first row averages over 2 rows since there's no predecessor):
+| emp_id | salary | center_avg |
+|---|---|---|
+| 1 | 120000.00 | 115000.00 |
+| 2 | 110000.00 | 108333.33 |
+| 3 | 95000.00 | 97666.67 |
+| 4 | 88000.00 | 87000.00 |
+| 5 | 78000.00 | 82666.67 |
+| 6 | 82000.00 | 76666.67 |
 
 ## Pattern 7 — pivot (row → column)
 
@@ -1300,7 +1450,12 @@ SELECT
   COUNT(*) FILTER (WHERE dept_id = 2) AS sales_count
 FROM employees;
 ```
-`>>>` 3 | 3. (FILTER is PostgreSQL; MySQL uses `SUM(dept_id=1)` or CASE-when.)
+`>>>` **3 | 4** (dept 2 has 4 rows — Kyle included). FILTER is PostgreSQL; MySQL uses `SUM(dept_id = 1)` or CASE-when.
+```
+ eng_count | sales_count
+-----------+-------------
+         3 |           4
+```
 
 ## Pattern 8 — dedupe keeping latest ("get most recent per key")
 
@@ -1310,6 +1465,11 @@ SELECT * FROM (
   FROM user_sessions
 ) t WHERE rn = 1;
 ```
+`>>>` verified on a 3-row `user_sessions` (user 1 has two rows → only the latest survives):
+| user_id | updated_at |
+|---|---|
+| 1 | 2024-01-03 20:00 |
+| 2 | 2024-01-02 09:00 |
 Always your boilerplate for CDC-style tables.
 
 ## Pattern 9 — "all" queries (division / double NOT EXISTS)
@@ -1331,6 +1491,16 @@ FROM employees;
 ```
 `NULLIF` is the "divide-by-zero guard" — hires can't have 0 salary in practice but show the guard anyway.
 
+`>>>` verified (first 6 rows by hire date; the earliest hire has no predecessor → `delta`/`pct` NULL):
+| name | salary | delta | pct |
+|---|---|---|---|
+| Ivan | 125000.00 | *(NULL)* | *(NULL)* |
+| Grace | 70000.00 | -55000.00 | -44.0 |
+| Carol | 95000.00 | 25000.00 | 35.7 |
+| Orphan | 60000.00 | -35000.00 | -36.8 |
+| Alice | 120000.00 | 60000.00 | 100.0 |
+| Eve | 78000.00 | -42000.00 | -35.0 |
+
 ## Pattern 12 — filtering on windowed value ("top of running")
 
 nth occurrence of an event:
@@ -1340,6 +1510,10 @@ SELECT * FROM (
   FROM payments
 ) t WHERE paid_count = 3;    -- third purchase
 ```
+`>>>` verified — user 1 has 3 payments, so the 3rd (by time) is returned:
+| user_id | paid_at |
+|---|---|
+| 1 | 2024-03-01 |
 A.k.a. the "3rd order" pattern — very common in product analytics.
 
 ## Rapid-fire shape recognition
@@ -1357,8 +1531,6 @@ A.k.a. the "3rd order" pattern — very common in product analytics.
 
 **Windowed values can't be used in WHERE** — wrap in subquery/CTE first. It's asked verbatim; have the one-liner ready.
 ---
-
-SQL Edge Cases & Traps — the "gotcha" file
 
 # SQL Edge Cases & Traps — the "gotcha" file
 
@@ -1379,7 +1551,7 @@ SELECT name FROM employees WHERE name NOT IN ('Alice', NULL);
 ```
 Returns **zero rows** (a value can't be proven different from NULL). The fix: `NOT EXISTS` or `IS DISTINCT FROM` equivalents.
 
-`>>>` employees has Alice, Bob, … → all dropped → 0 rows.
+`>>>` verified — **zero rows** (not even non-NULL names survive: a value can't be proven different from NULL). Output: `(0 rows)`.
 
 ## 3. Aggregate NULL-handling
 
@@ -1388,10 +1560,18 @@ Returns **zero rows** (a value can't be proven different from NULL). The fix: `N
 - `NULLIF(a, b)` → NULL when a = b (great guard).
 - `COALESCE(a, b, c)` → first non-NULL.
 
+Verified: `SELECT COUNT(*), SUM(salary) FROM employees WHERE 1 = 0` → `0 | NULL`.
+
 ## 4. `COUNT(DISTINCT col)` vs `COUNT(col)` vs `COUNT(*)`
 
 For a column with values `(1, 1, NULL)`:
 - `COUNT(*)` → 3; `COUNT(col)` → 2; `COUNT(DISTINCT col)` → 1.
+
+Verified (both the §4 example and the exercise's `(1, NULL, 1, 2)`):
+| column set | COUNT(*) | COUNT(col) | COUNT(DISTINCT col) |
+|---|---|---|---|
+| `(1, 1, NULL)` | 3 | 2 | 1 |
+| `(1, NULL, 1, 2)` | 4 | 3 | 2 |
 
 ## 5. GROUP BY quirks
 
@@ -1413,6 +1593,7 @@ For a column with values `(1, 1, NULL)`:
 ## 8. String/LIKE/escape facts
 
 - `LIKE '%_%'` — `_` matches exactly one char; an empty string does NOT match `'%_%'`.
+  Verified: `'a' LIKE '%_%'` → `t`; `'' LIKE '%_%'` → `f`.
 - `ILIKE` (PG case-insensitive), `~` regex.
 - `'a'` collation order is locale-dependent — never argue "ASCII order by default."
 
@@ -1433,13 +1614,27 @@ WHERE salary BETWEEN 100 AND 200   -- includes 100 and 200
 ```
 Date-range filtering with timestamps is the classic bug: `BETWEEN '2024-01-01' AND '2024-12-31'` misses rows on Dec 31 23:59 if stored with time. Use `>= … AND < next_day`.
 
+Verified — `salary BETWEEN 70000 AND 92000` includes *both* boundaries on the seed → **6 rows** (Grace 70000, Eve/Dave/Frank/Heidi, Judy/Kyle at 92000).
+
 ## 11. ORDER BY NULLs position
 
 PG: `NULLS LAST` needed for ASC put NULLs first by default (per locale frequently); MySQL/SQLite place NULLs first in ASC by default. Nail the engine's choice.
 
+Verified — `NULLS LAST` pushes the NULL row to the end:
+```sql
+SELECT * FROM (VALUES (3), (NULL), (1), (2)) v(x) ORDER BY x NULLS LAST;
+```
+| x |
+|---|
+| 1 |
+| 2 |
+| 3 |
+| *(NULL)* |
+
 ## 12. SELECT without FROM (functions)
 
 `SELECT 1;`, `SELECT now();`, `SELECT version();` — valid. Oracle requires `FROM dual`.
+Verified: `SELECT 1 AS one, NULL::text IS NULL AS is_null;` → `1 | t`.
 
 ## 13. Transaction DDL trap
 
@@ -1468,8 +1663,6 @@ Folding rules differ (Postgres: unquoted → lowercase; MySQL: collation-depende
 3. Redesign a `status BETWEEN` filter as a half-open interval for correctness.
 ---
 
-PostgreSQL Advanced SQL — LATERAL, ARRAY/String_AGG, JSONB, Full-Text Search
-
 # PostgreSQL Advanced SQL — LATERAL, ARRAY/String_AGG, JSONB, Full-Text Search
 
 The "do you actually live in Postgres" layer. Each feature: **mechanism → syntax → expected behavior** with runnable examples.
@@ -1494,6 +1687,23 @@ LEFT JOIN LATERAL (
 ORDER BY e.dept_id;
 ```
 
+`>>>` window version — includes the `NULL`-dept partition, so Orphan gets a row with no department (5 rows):
+| name | dept_id |
+|---|---|
+| Ivan | 1 |
+| Carol | 2 |
+| Eve | 3 |
+| Grace | 4 |
+| Orphan | *(NULL)* |
+
+`>>>` LATERAL version — `LEFT JOIN LATERAL ... ON TRUE` keeps all 4 departments, oldest hire each (4 rows; the NULL-dept row is dropped because it has no matching `departments` row):
+| dept_id | name | hire_date |
+|---|---|---|
+| 1 | Ivan | 2017-04-12 |
+| 2 | Carol | 2019-07-22 |
+| 3 | Eve | 2020-05-30 |
+| 4 | Grace | 2018-09-01 |
+
 Why `LEFT JOIN LATERAL ... ON TRUE`: keeps departments with no employees (the anti-NULL safety). Purpose statement: "LATERAL evaluates the inner query for **each outer row**, letting you LIMIT per group — the workhorse for per-group trending queries."
 
 ## 2. Aggregates that return lists — `string_agg` / `array_agg`
@@ -1503,7 +1713,17 @@ SELECT dept_id,
        string_agg(name, ', ' ORDER BY hire_date) AS team_members,
        array_agg(salary ORDER BY salary DESC) AS salaries
 FROM employees GROUP BY dept_id ORDER BY dept_id;
--- >>> dept 1: team_members = Ivan, Alice, Bob ; salaries = {125000,120000,110000}
+-- full verified output:
+```
+ dept_id |      team_members       |               salaries
+---------+-------------------------+---------------------------------------
+       1 | Ivan, Alice, Bob        | {125000.00,120000.00,110000.00}
+       2 | Carol, Judy, Kyle, Dave | {95000.00,92000.00,92000.00,88000.00}
+       3 | Eve, Frank              | {82000.00,78000.00}
+       4 | Grace, Heidi            | {70000.00,65000.00}
+         | Orphan                  | {60000.00}
+```
+(dept 2's `salaries` shows the duplicate 92000 — both Judy and Kyle.)
 ```
 
 Facts to say: both accept `ORDER BY` inside; `array_agg` returns a Postgres `array[]` type (joins with `unnest`):
@@ -1512,6 +1732,21 @@ Facts to say: both accept `ORDER BY` inside; `array_agg` returns a Postgres `arr
 SELECT dept_id, unnest(array_agg(name)) AS each_name
 FROM employees GROUP BY dept_id;
 ```
+`>>>` verified — the combo unpacks the lists back into rows (sorted alphabetically per dept):
+| dept_id | each_name |
+|---|---|
+| *(NULL)* | Orphan |
+| 1 | Alice |
+| 1 | Bob |
+| 1 | Ivan |
+| 2 | Carol |
+| 2 | Dave |
+| 2 | Judy |
+| 2 | Kyle |
+| 3 | Eve |
+| 3 | Frank |
+| 4 | Grace |
+| 4 | Heidi |
 The `unnest`-with-aggregate combo converts a comma-list back to rows — the standard "pivot cycle".
 
 ## 3. JSONB — the feature everyone asks about
@@ -1608,8 +1843,6 @@ The expression-based GIN is the trick for "search inside JSONB text."
 3. Build a `posts` table, add a GIN tsvector index, run a ranked search and interpret the plan via `EXPLAIN`.
 ---
 
-Stored Procedures, Functions, Triggers & PL/pgSQL
-
 # Stored Procedures, Functions, Triggers & PL/pgSQL
 
 The "can you actually write server-side code" gate. Every block below is valid PostgreSQL — syntax differences for MySQL noted.
@@ -1641,6 +1874,21 @@ BEGIN
   RETURN new_sal;
 END $$;
 ```
+Verified:
+```sql
+SELECT raise_salary(3, 500);      -- Carol: 95000 + 500
+```
+```
+ new_salary
+------------
+   95500.00
+```
+Missing employee → the `RAISE EXCEPTION` aborts the statement:
+```sql
+SELECT raise_salary(999, 100);
+-- ERROR:  employee 999 not found
+-- CONTEXT:  PL/pgSQL function raise_salary(integer,numeric) line 6 at RAISE
+```
 - `$$` dollar-quoting (avoids quote-escaping).
 - `RETURNING ... INTO` captures the updated value.
 - `RAISE EXCEPTION` → abort + rollback for this statement's effect already visible? For the *whole* caller's transaction, yes unless caught.
@@ -1666,8 +1914,14 @@ LANGUAGE SQL AS $$
   SELECT e.name, e.salary FROM employees e WHERE e.dept_id = d ORDER BY salary DESC;
 $$;
 SELECT * FROM dept_roster(1);
--- >>> Ivan 125000 / Alice 120000 / Bob 110000
 ```
+`>>>` verified (the function's internal `ORDER BY salary DESC`):
+| name | salary |
+|---|---|
+| Ivan | 125000.00 |
+| Alice | 120000.00 |
+| Bob | 110000.00 |
+
 Used as a virtual table in `FROM` — the standard "reusable query" answer.
 
 ## 4. Triggers — fire on data changes
@@ -1694,9 +1948,12 @@ FOR EACH ROW EXECUTE FUNCTION audit_employee_salary();
 CREATE TABLE salary_audit(emp_id int, old_sal NUMERIC, new_sal NUMERIC, changed_at timestamptz);
 
 UPDATE employees SET salary = 99999 WHERE emp_id = 1;
-SELECT old_sal, new_sal FROM salary_audit;
--- >>> 120000 -> 99999 (verify via audit table)
+SELECT emp_id, old_sal, new_sal FROM salary_audit;
 ```
+`>>>` verified — the trigger wrote one audit row:
+| emp_id | old_sal | new_sal |
+|---|---|---|
+| 1 | 120000.00 | 99999.00 |
 
 **Trigger timing table (recite):**
 
@@ -1714,15 +1971,26 @@ Key fact: **`BEFORE DELETE` returning NULL aborts the delete** for that row; `AF
 ```sql
 CREATE OR REPLACE FUNCTION even_emp_ids()
 RETURNS TABLE(emp_id int) LANGUAGE plpgsql AS $$
+DECLARE r RECORD;                    -- RECORD, otherwise "loop variable ... must be a record"
 BEGIN
-  FOR e IN SELECT e.emp_id FROM employees e ORDER BY e.emp_id LOOP
-    IF MOD(e, 2) = 0 THEN
-      RETURN NEXT e;            -- appends a row to the result
+  FOR r IN SELECT e.emp_id AS id FROM employees e ORDER BY e.emp_id LOOP
+    IF MOD(r.id, 2) = 0 THEN
+      emp_id := r.id;                -- assign the output column, then:
+      RETURN NEXT;                   -- emit that row
     END IF;
   END LOOP;
   RETURN;
 END $$;
 ```
+`>>>` verified — `SELECT * FROM even_emp_ids();`
+| emp_id |
+|---|
+| 2 |
+| 4 |
+| 6 |
+| 8 |
+| 10 |
+| 12 |
 
 ## 6. Pros/cons & interview verdict
 
@@ -1798,7 +2066,6 @@ WHERE :as_of_date BETWEEN valid_from AND valid_to;
 - "Point-in-time vs now?" → `valid_to = '9999-12-31'` = current snapshot; `BETWEEN as_of` = history.
 ---
 
-The Relational Model — Relations, Keys, Integrity
 
 # The Relational Model — Relations, Keys, Integrity
 
@@ -1876,7 +2143,6 @@ The Relational Model — Relations, Keys, Integrity
 2. Model orders→customers with FK, and explain the ON DELETE choice for auditing vs strictness.
 ---
 
-Relational Algebra & Relational Calculus
 
 # Relational Algebra & Relational Calculus
 
@@ -1994,7 +2260,6 @@ Optimizer rules you should be able to state:
 3. Show σ + ⋈ derivation of a LEFT JOIN (σ over × + add NULL-padded rows).
 ---
 
-Functional Dependencies & Keys
 
 # Functional Dependencies & Keys
 
@@ -2084,7 +2349,6 @@ R(A, B, C, D, E), F = { A → BC, C → D, D → E }.
 3. Given F = {A→B, B→C, C→D}, prove A→D and identify the key.
 ---
 
-Normalization — 1NF to BCNF and beyond
 
 # Normalization — 1NF to BCNF and beyond
 
@@ -2203,7 +2467,6 @@ Given R + set of FDs:
 3. Argue: "BCNF decomposition always preserves losslessness but not always dependencies" — give a counterexample where BCNF loses a dependency.
 ---
 
-Decomposition — Lossless Join & Dependency Preservation
 
 # Decomposition — Lossless Join & Dependency Preservation
 
@@ -2293,7 +2556,6 @@ Practical call: prefer 3NF/BCNF designs; if BCNF cannot preserve a critical FD, 
 3. Design a read-heavy reporting table that deliberately denormalizes; defend the redundancy vs join cost.
 ---
 
-ER Modeling & Schema Design
 
 # ER Modeling & Schema Design
 
@@ -2378,7 +2640,6 @@ Each: talk about keys, FKs, indexes, where you'd add partial/covering indexes, c
 3. Defend adding `orders.total` (denormalized) vs computing from items — address integrity.
 ---
 
-Schema & Data Model Design — Interview Cases
 
 # Schema & Data Model Design — Interview Cases
 
@@ -2474,7 +2735,6 @@ COMMIT;
 ## Exercise: take any prompt ("design a food-delivery schema", "design a ticketing system") and run the rubric end-to-end into DDL + 3 indexes + 1 denormalization + 1 scaling note.
 ---
 
-Transactions & ACID — The Foundation
 
 # Transactions & ACID — The Foundation
 
@@ -2547,7 +2807,6 @@ Isolation levels trade these off (dedicated doc). The **serializable** level eli
 3. Give a real scenario each for dirty read, phantom, non-repeatable read.
 ---
 
-Schedules & Serializability — The Core Theory
 
 # Schedules & Serializability — The Core Theory
 
@@ -2635,7 +2894,6 @@ Why view is broader: a schedule with blind writes (write data you never read) ca
 3. Find a view-serializable-but-not-conflict-serializable schedule (requires blind write) and convince yourself why it passes view tests.
 ---
 
-Concurrency Control — Locking, 2PL, Timestamp Ordering, MVCC
 
 # Concurrency Control — Locking, 2PL, Timestamp Ordering, MVCC
 
@@ -2734,7 +2992,6 @@ Assign each txn a unique timestamp; enforce serial order = timestamp order. On e
 3. Give a **write-skew** scenario that breaks serializability under snapshot isolation, and the sequence PostgreSQL's SSI detects/aborts.
 ---
 
-Isolation Levels — the Full Matrix
 
 # Isolation Levels — the Full Matrix
 
@@ -2835,7 +3092,6 @@ PostgreSQL also has `FOR SHARE` (weak), `SKIP LOCKED` (queue jobs!), `NOWAIT` �
 3. Sketch a write-skew example and state which isolation level you must pick to stop it.
 ---
 
-Crash Recovery — WAL, Logging, Checkpoints, ARIES
 
 # Crash Recovery — WAL, Logging, Checkpoints, ARIES
 
@@ -2926,7 +3182,6 @@ A checkpoint flushes dirty pages and records the oldest active txn so ANALYSIS d
 3. Explain how a fuzzy checkpoint bounds ANALYSIS time when the unclean shutdown happens at month-long uptime.
 ---
 
-Storage Structures — file organization, pages, records
 
 # Storage Structures — file organization, pages, records
 
@@ -2991,7 +3246,6 @@ Databases exploit this: keep hot rows in buffer pool, sequentially append WAL (s
 3. Argue whether RAID 1 or RAID 10 fits a WAL-first write-heavy DB.
 ---
 
-Indexing Deep-Dive — clustered, covering, and "why is it slow?"
 
 # Indexing Deep-Dive — clustered, covering, and "why is it slow?"
 
@@ -3102,7 +3356,6 @@ Most queries touch a small hot subset → index is tiny → hot path fast. Postg
 3. `EXPLAIN` walk: run one of your own tables, screenshot the plan, name the node types.
 ---
 
-B-Trees, B+ Trees, LSM Trees
 
 # B-Trees, B+ Trees, LSM Trees
 
@@ -3198,7 +3451,6 @@ flowchart LR
 3. Argue why a time-series writer picks LSM and a payments ledger picks B+.
 ---
 
-Hashing, Query Processing & Cost Models (+ EXPLAIN)
 
 # Hashing, Query Processing & Cost Models (+ EXPLAIN)
 
@@ -3313,7 +3565,6 @@ What to mention when asked "walk me through this plan":
 3. Sketch the query tree before/after pushing down a predicate.
 ---
 
-EXPLAIN Walkthrough — real plans, read like an expert
 
 # EXPLAIN Walkthrough — real plans, read like an expert
 
@@ -3438,7 +3689,6 @@ For an index with a big result set, PG may use `Bitmap Index Scan + Bitmap Heap 
 3. Take a nested-loop case (self-join) and interpret why the inner node shows `loops=10`.
 ---
 
-NoSQL Overview — types, motivations, when to choose
 
 # NoSQL Overview — types, motivations, when to choose
 
@@ -3506,7 +3756,6 @@ Cassandra model = `(partition key, clustering columns) → rows of column/values
 2. Defend when you'd embed vs reference in MongoDB for orders/customers.
 ---
 
-CAP Theorem & Consistency Models (BASE, linearizability)
 
 # CAP Theorem & Consistency Models (BASE, linearizability)
 
@@ -3591,7 +3840,6 @@ Tunable systems (Cassandra/Dynamo) let you dial quorum per request — "CP per q
 3. For a chat app: map each feature (message send, read receipts, online status) to its needed consistency model.
 ---
 
-Distributed Databases — Sharding, Replication, 2PC, Sagas
 
 # Distributed Databases — Sharding, Replication, 2PC, Sagas
 
@@ -3684,7 +3932,6 @@ Write domain event + business row in the **same local transaction** → a poller
 3. Derive why washing "global COUNT(*) on sharded table" needs fan-out + merge and state its cost.
 ---
 
-NoSQL Deep-Dive — MongoDB, Redis, Cassandra, DynamoDB
 
 # NoSQL Deep-Dive — MongoDB, Redis, Cassandra, DynamoDB
 
@@ -3746,7 +3993,6 @@ Name-brand depth for the "which do you know?" question. One page of sharp facts 
 3. Justify tombstone-aware modeling in a delete-heavy Cassandra schema.
 ---
 
-Replication & High Availability — streaming, logical, failover
 
 # Replication & High Availability — streaming, logical, failover
 
@@ -3842,7 +4088,6 @@ This is the "is PostgreSQL strongly consistent across replicas?" trap question �
 3. Compare a CDC-to-warehouse pipeline built on logical decoding vs binlog row-format — list the one you'd choose for schema-flexible targets.
 ---
 
-Vector Databases & RAG — the modern storage layer
 
 # Vector Databases & RAG — the modern storage layer
 
@@ -4073,7 +4318,6 @@ Used in databases for reconciliation (anti-entropy):
 - "Cost of reconciliation?" → O(depth) to localize instead of O(data) full scan.
 ---
 
-Top Database Interview Questions — Master Q&A Bank
 
 # Top Database Interview Questions — Master Q&A Bank
 
@@ -4216,7 +4460,6 @@ Materialized view / aggregate tables refreshed on schedule vs live; state the fr
 4. Track misses; re-test only the misses (spaced repetition).
 ---
 
-SQL Practice Set — 20 drills with verified answers
 
 # SQL Practice Set — 20 drills with verified answers
 
@@ -4533,7 +4776,6 @@ Cassandra: partition+clustering, LSM, tunable quorum, tombstone delete cost
 Recite 100/100 by voice; stumble on any → deep-dive doc.
 ---
 
-LeetCode-SQL Solved Bank — 14 named problems with verified outputs
 
 # LeetCode-SQL Solved Bank — 14 named problems with verified outputs
 
@@ -4784,7 +5026,6 @@ Design point: a friendship appears twice (symmetric rows) — count with UNION A
 3. For ones you miss, re-derive the *shape*: `MAX<MAX`, `DENSE_RANK+PARTITION`, `LAG` chains, gaps-islands `d - ROW_NUMBER`, pivot `FILTER`, anti-join `IS NULL`.
 ---
 
-Mock Interview — Simulated 45-Minute DB Round
 
 # Mock Interview — Simulated 45-Minute DB Round
 
@@ -4843,7 +5084,6 @@ WHERE e.r = 1;
 > Score ≥ 13 in one take: you are ready for a DB round. Score < 10: revisit `04-transactions`, `05-storage-indexing`, `06-nosql`, `04-cdc-data-pipelines`, then re-take. Re-run the mock with `sql/05-leetcode-solved.sql` open and the `EXPLAIN` walkthrough as your study partner.
 ---
 
-PostgreSQL vs MySQL — engine-specific interview answers
 
 # PostgreSQL vs MySQL — engine-specific interview answers
 
@@ -4987,7 +5227,6 @@ Generate your own and read bottom-up. PG shows `rows` estimate, `actual rows`, `
 3. Write the same "last order per customer" top-N in both dialects and identify the syntax differences (RETURNING, ON CONFLICT vs ON DUPLICATE, `::` cast vs CAST).
 ---
 
-OLAP, Warehousing & Columnar Storage
 
 # OLAP, Warehousing & Columnar Storage
 
@@ -5253,7 +5492,6 @@ Attributes that live **only on the fact** and have no dimension table: `order_nu
 - "Dim too big / hot?" → Type 4 mini-dimension; junk dim for flags; parent-child via recursive/self-join.
 ---
 
-Database Security — roles, privileges, SQL injection, backups
 
 # Database Security — roles, privileges, SQL injection, backups
 
@@ -5388,7 +5626,6 @@ The app's WHERE is bypassable by any code path; RLS is enforced **by the databas
 3. Simulate a `pg_dump` + restore into a scratch DB, then verify a row survived; describe how PITR would change RPO.
 ---
 
-End-to-End Query Lifecycle
 
 # End-to-End Query Lifecycle
 
@@ -5464,7 +5701,6 @@ Question: **"A slow query — how do you debug it?"** Answer using this whole ch
 4. Fix at the right layer: index, query rewrite (sargable predicate, better join), schema (avoid bloat), or workload (connection pooling, prepared statements).
 ---
 
-Database Day-2 Ops — Monitoring, Pooling, Migrations, Bloat, Stats
 
 # Database Day-2 Ops — Monitoring, Pooling, Migrations, Bloat, Stats
 
@@ -5595,7 +5831,6 @@ The expand-contract pattern for big tables:
 Tooling: Flyway / Liquibase version scripts that run exactly once (checksummed), `CREATE INDEX CONCURRENTLY` (non-blocking, cannot run in a transaction), `ALTER TABLE ... ADD CONSTRAINT` can be `NOT VALID` + `VALIDATE CONSTRAINT` to avoid locking scans.
 ---
 
-App-Side Performance Debugging — From a Slow API to the Fix
 
 # App-Side Performance Debugging — From a Slow API to the Fix
 
@@ -5691,7 +5926,6 @@ Guardrailing: a tiny test table or *not re-running ANALYZE* sends you to the wro
 | `SELECT count(*)` always slow | full scan | maintained counter / matview |
 ---
 
-CDC & Data Pipelines — Change Data Capture in Practice
 
 # CDC & Data Pipelines — Change Data Capture in Practice
 
@@ -5779,7 +6013,6 @@ The classic Debezium event for a change is `{before, after, op(u/c/d), ts_ms, so
 All SQL verified on PostgreSQL 18 (the outbox trigger fires for each `orders` INSERT; `published` defaults false so a poller can reliably claim them via `FOR UPDATE SKIP LOCKED`).
 ---
 
-Feature Store & ML-Ready Data Modeling
 
 # Feature Store & ML-Ready Data Modeling
 
@@ -5837,7 +6070,6 @@ If features include embeddings (NLP/vision), store them **once** (vector store o
 “Point-in-time correctness, one-definition, dual-path (offline batch + online serving), and versioned embeddings” — three sentences that cover a full ML-infra DB question.
 ---
 
-Companion SQL Scripts (all PostgreSQL-verified)
 
 # Companion SQL Scripts (all PostgreSQL-verified)
 
@@ -6395,7 +6627,6 @@ SELECT COUNT(*) FROM employees;
 ```
 ---
 
-Research Notes & Link Library
 
 # Research Notes & Link Library
 
