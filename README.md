@@ -16,15 +16,17 @@ From **bare-metal storage to distributed SQL** — a research-backed, diagram-ri
 flowchart LR
     A["01 · SQL Fundamentals"] --> B["02 · Relational Model"]
     B --> C["03 · Database Design"]
-    C --> D["04 · Transactions & Concurrency"]
-    D --> E["05 · Storage, Indexing & Query Optimization"]
-    E --> F["06 · NoSQL & Distributed"]
-    F --> G["07 · Practice & Revision"]
+    C --> D["04 · Transactions and Concurrency"]
+    D --> E["05 · Storage, Indexing and Query Optimization"]
+    E --> F["06 · NoSQL and Distributed"]
+    F --> G["07 · Practice and Revision"]
     G --> H["08 · Engine-Specific"]
-    G --> I["09 · OLAP & Warehousing"]
+    G --> I["09 · OLAP and Warehousing"]
     G --> J["10 · Database Security"]
-    A -.- S["sql/ · runnable & verified scripts"]
-    word ["research-grounded references + Excalidraw/Mermaid diagrams"]
+    H --> K["11 · Architecture, Ops and Pipelines"]
+    I --> K
+    J --> K
+    A -.- S["sql/ runnable and verified scripts"]
 ```
 
 ## Table of contents
@@ -93,6 +95,7 @@ flowchart LR
 | [03-quick-revision-cheatsheet.md](07-practice/03-quick-revision-cheatsheet.md) | the whole course on ~2 pages |
 | [04-rapid-fire-one-liners.md](07-practice/04-rapid-fire-one-liners.md) | 100 ten-second answers — grind the morning of |
 | [05-leetcode-sql-solved-bank.md](07-practice/05-leetcode-sql-solved-bank.md) | **14 named LeetCode problems** — statement, sample input, verified output |
+| [06-mock-interview-round.md](07-practice/06-mock-interview-round.md) | timed 45-min DB round — query + Q&A + model answers + scoring rubric |
 
 ### 08 · Engine-Specific
 | File | Covers |
@@ -108,6 +111,15 @@ flowchart LR
 | File | Covers |
 |---|---|
 | [01-roles-sqlinjection-backup.md](10-database-security/01-roles-sqlinjection-backup.md) | roles/privileges, RLS policies, column grants, **SQL injection exploit + parameterization defense**, TDE/pgcrypto, pg_dump + PITR, backup/RPO/RTO |
+
+### 11 · Database Architecture, Ops & Pipelines (research gaps filled)
+| File | Covers |
+|---|---|
+| [01-end-to-end-query-lifecycle.md](11-database-architecture/01-end-to-end-query-lifecycle.md) | trace one SELECT: client → pooling → parser → analyzer → planner → executor → buffer pool → MVCC → result; prepared statements |
+| [02-db-ops-day2.md](11-database-architecture/02-db-ops-day2.md) | `pg_stat_activity`/`pg_locks`/wait-events, killing queries, lock lab, autovacuum & bloat, `pg_stat_statements`, **FOR SHARE**, CTE materialization, zero-downtime migrations |
+| [03-app-side-performance-debugging.md](11-database-architecture/03-app-side-performance-debugging.md) | N+1, SELECT *, **implicit casts killing indexes**, deep OFFSET, OR/LIKE, COUNT(*); the 7 anti-patterns with fixes + a verified debug walkthrough |
+| [04-cdc-data-pipelines.md](11-database-architecture/04-cdc-data-pipelines.md) | dual-write problem, **outbox pattern (verified trigger)**, logical decoding + Debezium → Kafka, envelopes, ordering/idempotency |
+| [05-feature-store-ml.md](11-database-architecture/05-feature-store-ml.md) | online vs offline stores, **point-in-time correctness**, entity/event/feature views, versioned embeddings |
 
 ### sql/ — runnable & verified scripts (PostgreSQL)
 | File | Contents |
@@ -163,8 +175,8 @@ Editable **Excalidraw** diagrams (open in [excalidraw.com](https://excalidraw.co
 | 3 | 04 transactions | go live: run `sql/06-concurrency-labs.sql` in two psql sessions — anomalies, FOR UPDATE, deadlock, SSI |
 | 4 | 05 storage & indexing | EXPLAIN every `sql/` query (`05-explain-walkthrough`); compute join cost by hand |
 | 5 | 06 NoSQL + distributed | pick systems for 3 use cases; PACELC pitch; read replication-HA + vector/RAG docs |
-| 6 | 07 practice | 01 master bank out loud + 04 rapid-fire ×2; grind 05 solved bank |
-| 7 | mock day | 5 LeetCode SQL + teach the diagrams to a rubber duck; skim 08–10 (engine, OLAP, security) |
+| 6 | 07 practice | 01 master bank out loud + 04 rapid-fire ×2; grind 05 solved bank + **06 mock round** |
+| 7 | mock day | 5 LeetCode SQL + teach the diagrams to a rubber duck; run **11 architecture** — trace a query end-to-end, debug a slow query, plan a CDC pipeline |
 
 > Concurrency is best learned live: open two psql sessions, run the anomaly scripts, and watch locks/aborts happen. Theory + terminal = confident answers.
 
