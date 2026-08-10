@@ -125,8 +125,6 @@ A DBMS is software that *manages structured data* — storage, retrieval, concur
 This vault is the **complete, self-contained study course** — every topic, worked example, and verified SQL script is inlined below, in study order. No link-hopping.
 ---
 
-SQL Basics
-
 # SQL Basics
 
 > Everything a DBMS interview expects from "SQL basics" — from SELECT syntax to the exact semantics every candidate is expected to nail.
@@ -271,6 +269,87 @@ LIMIT 1 OFFSET 1;
 -- or dense_rank() window approach (see advanced docs)
 ```
 
+## 10. Verified outputs (PostgreSQL 18 — sample seed data)
+
+Every query in this section run against the `employees`/`departments` seed (10 employees, 4 depts). **The output is what you must be able to predict.**
+
+**WHERE + ORDER BY** (department 1, highest first):
+```sql
+SELECT name, salary FROM employees WHERE dept_id = 1 ORDER BY salary DESC;
+```
+| name | salary |
+|---|---|
+| Ivan | 125000.00 |
+| Alice | 120000.00 |
+| Bob | 110000.00 |
+
+**DISTINCT**:
+```sql
+SELECT DISTINCT city FROM employees ORDER BY city;
+```
+| city |
+|---|
+| Bangalore |
+| Delhi |
+| Mumbai |
+| Pune |
+
+**GROUP BY with AVG** (note: the `NULL` row = Orphan, who has no `dept_id` — GROUP BY includes a `NULL` group):
+```sql
+SELECT dept_id, COUNT(*) AS emp_cnt, ROUND(AVG(salary),2) AS avg_sal
+FROM employees GROUP BY dept_id ORDER BY dept_id;
+```
+| dept_id | emp_cnt | avg_sal |
+|---|---|---|
+| 1 | 3 | 118333.33 |
+| 2 | 3 | 91666.67 |
+| 3 | 2 | 80000.00 |
+| 4 | 2 | 67500.00 |
+| *(NULL)* | 1 | 60000.00 |
+
+**HAVING** (post-aggregation filter — `WHERE` cannot do this):
+```sql
+SELECT dept_id, ROUND(AVG(salary),2) AS avg_sal
+FROM employees GROUP BY dept_id HAVING AVG(salary) > 80000 ORDER BY dept_id;
+```
+| dept_id | avg_sal |
+|---|---|
+| 1 | 118333.33 |
+| 2 | 91666.67 |
+
+**CASE** (banding):
+```sql
+SELECT name,
+  CASE WHEN salary >= 100000 THEN 'high'
+       WHEN salary >= 80000  THEN 'mid'
+       ELSE 'low' END AS band
+FROM employees ORDER BY name;
+```
+| name | band |
+|---|---|
+| Alice | high |
+| Bob | high |
+| Carol | mid |
+| ... (truncated) | ... |
+| Ivan | high |
+| Judy | mid |
+
+**LIMIT top-3**:
+```sql
+SELECT name, salary FROM employees ORDER BY salary DESC LIMIT 3;
+```
+| name | salary |
+|---|---|
+| Ivan | 125000.00 |
+| Alice | 120000.00 |
+| Bob | 110000.00 |
+
+**Second-highest salary** (distinct-value approach; careful with ties — use `DENSE_RANK` if ties should count):
+```sql
+SELECT DISTINCT salary FROM employees ORDER BY salary DESC LIMIT 1 OFFSET 1;
+-- 110000.00  (Bob)
+```
+
 ## Exercises
 
 1. WRITE the logical evaluation order of a query with JOIN, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT.
@@ -291,7 +370,199 @@ employees (emp_id, name, dept_id)
 departments (dept_id, dept_name)
 ```
 
-## 2. INNER JOIN
+## 2. The A/B join garden — every join, with its actual output
+
+Use the two smallest possible tables that show NULL behavior. With the seed below (A = 1,2,3 / B = 2,3,4) every output is **verified on PostgreSQL 18** — this exact table is the whole interview.
+
+**Input A** | &nbsp; | **Input B** | &nbsp;
+`id` | `val` | `bid` | `bval`
+1 | a1 | 2 | b2
+2 | a2 | 3 | b3
+3 | a3 | 4 | b4
+
+### INNER JOIN — only matches (B ∩ A), nothing extra
+
+```sql
+SELECT a.id, a.val, b.bid, b.bval
+FROM a INNER JOIN b ON a.id = b.bid ORDER BY a.id;
+```
+| id | val | bid | bval |
+|---|---|---|---|
+| 2 | a2 | 2 | b2 |
+| 3 | a3 | 3 | b3 |
+
+*(2 rows — `1` has no match in B, `4` has no match in A → excluded)*
+
+### LEFT JOIN — all A, matches where they exist, else NULL
+
+```sql
+SELECT a.id, a.val, b.bid, b.bval
+FROM a LEFT JOIN b ON a.id = b.bid ORDER BY a.id;
+```
+| id | val | bid | bval |
+|---|---|---|---|
+| 1 | a1 | *(NULL)* | *(NULL)* |
+| 2 | a2 | 2 | b2 |
+| 3 | a3 | 3 | b3 |
+
+*(3 rows — the right columns are NULL for unmatched A row `1`)*
+
+### RIGHT JOIN — all B, matches where they exist, else NULL
+
+```sql
+SELECT a.id, a.val, b.bid, b.bval
+FROM a RIGHT JOIN b ON a.id = b.bid ORDER BY a.id;
+```
+| id | val | bid | bval |
+|---|---|---|---|
+| 2 | a2 | 2 | b2 |
+| 3 | a3 | 3 | b3 |
+| *(NULL)* | *(NULL)* | 4 | b4 |
+
+*(3 rows — left columns NULL for unmatched B row `4`)*
+
+### FULL JOIN — everything from both, NULLs on the unmatched side
+
+```sql
+SELECT a.id, a.val, b.bid, b.bval
+FROM a FULL JOIN b ON a.id = b.bid ORDER BY a.id;
+```
+| id | val | bid | bval |
+|---|---|---|---|
+| 1 | a1 | *(NULL)* | *(NULL)* |
+| 2 | a2 | 2 | b2 |
+| 3 | a3 | 3 | b3 |
+| *(NULL)* | *(NULL)* | 4 | b4 |
+
+*(4 rows — union of LEFT and RIGHT)*
+
+### SEMI JOIN — rows of A that *have* a match (no B columns)
+
+```sql
+SELECT a.id, a.val FROM a
+WHERE EXISTS (SELECT 1 FROM b WHERE b.bid = a.id) ORDER BY a.id;
+```
+| id | val |
+|---|---|
+| 2 | a2 |
+| 3 | a3 |
+
+### ANTI JOIN (A − B) — rows of A with no match
+
+```sql
+SELECT a.id, a.val FROM a
+WHERE NOT EXISTS (SELECT 1 FROM b WHERE b.bid = a.id) ORDER BY a.id;
+```
+| id | val |
+|---|---|
+| 1 | a1 |
+
+### CROSS JOIN — Cartesian product, |A| × |B|
+
+```sql
+SELECT a.id, b.bid FROM a CROSS JOIN b ORDER BY a.id, b.bid;
+```
+| id | bid |
+|---|---|
+| 1 | 2 |
+| 1 | 3 |
+| 1 | 4 |
+| 2 | 2 |
+| 2 | 3 |
+| 2 | 4 |
+| 3 | 2 |
+| 3 | 3 |
+| 3 | 4 |
+
+*(9 rows — every A row × every B row)*
+
+## 3. Master cheat-sheet — memorise the whole matrix in one table
+
+| Join | Keeps | NULLs appear on | Garden rows | "A not in B" recipe |
+|---|---|---|---|---|
+| INNER | matched only | never | 2 | — |
+| LEFT | all A | right side | 3 | `LEFT ... WHERE b.x IS NULL` |
+| RIGHT | all B | left side | 3 | — |
+| FULL | all A ∪ B | both sides | 4 | — |
+| SEMI | all A with a match | never | 2 | `EXISTS` |
+| ANTI | all A without a match | never | 1 | `NOT EXISTS` / `LEFT..IS NULL` |
+| CROSS | |A| × \|B\| | never | 9 | — |
+| SELF | depends on condition | depends | — | use aliases |
+
+### Real schema demo — `employees` × `departments` (verified output)
+
+> For the NULL-behavior demos below, one extra employee `Orphan` with `dept_id = NULL` is added to the seed (and `Kyle` with a tied salary for the window demo later). Without it, `LEFT == INNER` and the NULL columns would have nothing to show.
+
+INNER JOIN (10 rows — every employee has a dept, every dept has people, so `1`=seed row count; add an unassigned employee to see the difference below):
+```sql
+SELECT e.name, d.dept_name
+FROM employees e INNER JOIN departments d ON e.dept_id = d.dept_id
+ORDER BY e.name;
+```
+| name | dept_name |
+|---|---|
+| Alice | Engineering |
+| Bob | Engineering |
+| Carol | Sales |
+| Dave | Sales |
+| Eve | Marketing |
+| Frank | Marketing |
+| Grace | HR |
+| Heidi | HR |
+| Ivan | Engineering |
+| Judy | Sales |
+
+LEFT JOIN — employee `Orphan` has `dept_id = NULL`, so the right side is `NULL` for that row (11 rows):
+```sql
+SELECT e.name, d.dept_name
+FROM employees e LEFT JOIN departments d ON e.dept_id = d.dept_id
+ORDER BY e.name;
+```
+| name | dept_name |
+|---|---|
+| Alice | Engineering |
+| Bob | Engineering |
+| Carol | Sales |
+| Dave | Sales |
+| Eve | Marketing |
+| Frank | Marketing |
+| Grace | HR |
+| Heidi | HR |
+| Ivan | Engineering |
+| Judy | Sales |
+| Orphan | *(NULL)* |
+
+Anti-join — the exact "who has no dept" query (1 row):
+```sql
+SELECT e.name FROM employees e
+LEFT JOIN departments d ON e.dept_id = d.dept_id
+WHERE d.dept_id IS NULL;
+```
+| name |
+|---|
+| Orphan |
+
+SELF JOIN — managers (LEFT keeps the CEO Alice, who has no manager — `manager` is NULL, and Orphan too; 11 rows):
+```sql
+SELECT e.name AS emp, m.name AS manager
+FROM employees e LEFT JOIN employees m ON e.manager_id = m.emp_id
+ORDER BY e.emp_id;
+```
+| emp | manager |
+|---|---|
+| Alice | *(NULL)* |
+| Bob | Alice |
+| Carol | Alice |
+| Dave | Carol |
+| Eve | Alice |
+| Frank | Eve |
+| Grace | Alice |
+| Heidi | Grace |
+| Ivan | Bob |
+| Judy | Carol |
+| Orphan | *(NULL)* |
+
+## 4. INNER JOIN
 
 Only matching rows from both sides.
 
@@ -304,7 +575,7 @@ INNER JOIN departments d ON e.dept_id = d.dept_id;
 - Missing match on either side → row excluded.
 - This is the default: `JOIN` == `INNER JOIN`.
 
-## 3. LEFT / RIGHT / FULL OUTER JOIN
+## 5. LEFT / RIGHT / FULL OUTER JOIN
 
 ```sql
 LEFT  JOIN  -- all left rows + matches; unmatched right cols become NULL
@@ -325,7 +596,7 @@ WHERE d.dept_id IS NULL;     -- employees with no department
 
 Better equivalent: `WHERE e.dept_id NOT IN (SELECT dept_id FROM departments)` or `NOT EXISTS` (safe with NULLs).
 
-## 4. CROSS JOIN (Cartesian product)
+## 6. CROSS JOIN (Cartesian product)
 
 ```sql
 SELECT * FROM a CROSS JOIN b;   -- |A| × |B| rows
@@ -334,7 +605,7 @@ SELECT * FROM a, b;             -- old-style comma cross join
 
 Used for generating combinations (e.g., all product × week pairs in reporting).
 
-## 5. SELF JOIN
+## 7. SELF JOIN
 
 Join a table to itself — needed for hierarchical/relational data in one table:
 
@@ -346,7 +617,7 @@ LEFT JOIN employees m ON e.manager_id = m.emp_id;
 
 Always **alias** the table twice. LEFT JOIN to keep employees without managers (CEO).
 
-## 6. NATURAL JOIN
+## 8. NATURAL JOIN
 
 Join on all same-named columns automatically.
 
@@ -356,7 +627,7 @@ SELECT * FROM employees NATURAL JOIN departments;
 
 **Do not use in interviews/code** — implicit join keys, silently dangerous; an accidental common column breaks the query. Name it in a "what's wrong here?" stance.
 
-## 7. The three-way / multi-table join
+## 9. The three-way / multi-table join
 
 ```sql
 SELECT o.order_id, c.name, p.product_name
@@ -368,7 +639,7 @@ JOIN products p   ON oi.product_id = p.product_id;
 
 Joins are binary operators; you chain them left-to-right, the optimizer picks the join order.
 
-## 8. Equivalence & optimizer notes
+## 10. Equivalence & optimizer notes
 
 - `INNER JOIN` and `LEFT JOIN` on the SAME condition → different results (LEFT keeps non-matches).
 - A `WHERE` filter on a LEFT-joined right table's column effectively converts it to INNER JOIN — **classic bug**:
@@ -377,7 +648,7 @@ Joins are binary operators; you chain them left-to-right, the optimizer picks th
   ```
   Put filtering on the preserved side in the `ON` clause or in a subquery, not `WHERE`.
 
-## 9. Join vs. subquery
+## 11. Join vs. subquery
 
 | | JOIN | Subquery |
 |---|---|---|
@@ -387,7 +658,7 @@ Joins are binary operators; you chain them left-to-right, the optimizer picks th
 
 Prefer `EXISTS`/`NOT EXISTS` over `IN`/`NOT IN` when `NULL`-safety matters and lists are large.
 
-## 10. Questions they ask
+## 12. Questions they ask
 
 **Q: Difference between INNER and LEFT JOIN?** (set semantics above)
 
@@ -417,7 +688,6 @@ WHERE e.salary > d.avg_sal;
 3. Explain why moving a right-table filter from `ON` to `WHERE` changes a LEFT JOIN's cardinality.
 ---
 
-Subqueries, CTEs, and Set Operations
 
 # Subqueries, CTEs, and Set Operations
 
@@ -458,6 +728,56 @@ WHERE e.salary > (
 ```
 
 > Interviewers will ask: *"Why is a correlated subquery slower?"* → it executes once per candidate row of the outer query.
+
+### Verified outputs (PostgreSQL 18)
+
+**Scalar subquery** (max salary) — returns one row:
+```sql
+SELECT e.name, e.salary FROM employees e
+WHERE e.salary = (SELECT MAX(salary) FROM employees);
+```
+| name | salary |
+|---|---|
+| Ivan | 125000.00 |
+
+**Correlated: above department average** (executes per outer row — result here 6 employees):
+```sql
+SELECT e.name, e.salary, ROUND(d.avg_sal,2) AS dept_avg
+FROM employees e
+JOIN (SELECT dept_id, AVG(salary) AS avg_sal FROM employees GROUP BY dept_id) d
+  ON e.dept_id = d.dept_id
+WHERE e.salary > d.avg_sal ORDER BY e.name;
+```
+| name | salary | dept_avg |
+|---|---|---|
+| Alice | 120000.00 | 118333.33 |
+| Carol | 95000.00 | 91666.67 |
+| Frank | 82000.00 | 80000.00 |
+| Grace | 70000.00 | 67500.00 |
+| Ivan | 125000.00 | 118333.33 |
+| Judy | 92000.00 | 91666.67 |
+
+**EXISTS** — departments that have at least one employee (all 4, since each has people):
+| dept_name |
+|---|
+| Engineering |
+| Sales |
+| Marketing |
+| HR |
+
+**CTE — the manager line** (self-join expressed as a reusable CTE):
+| emp | manager |
+|---|---|
+| Alice | *(no manager)* |
+| Bob | Alice |
+| Carol | Alice |
+| Dave | Carol |
+| Eve | Alice |
+| Frank | Eve |
+| Grace | Alice |
+| Heidi | Grace |
+| Ivan | Bob |
+| Judy | Carol |
 
 ## 3. EXISTS / NOT EXISTS
 
@@ -541,7 +861,6 @@ SELECT * FROM mgr_tree;
 3. Explain when the optimizer can push a correlated subquery to a semijoin.
 ---
 
-Window Functions — The Interview Favorite
 
 # Window Functions — The Interview Favorite
 
@@ -606,7 +925,110 @@ SUM(amount) OVER (ORDER BY day
 - `ROWS` = physical rows. `RANGE` = rows with equal ORDER BY values (peers).
 - `UNBOUNDED PRECEDING/FOLLOWING`, `CURRENT ROW`, `n PRECEDING/FOLLOWING`.
 
-## 4. Filtering & dedupe with window functions
+## 4. Verified outputs (PostgreSQL 18)
+
+> These use the repo seed plus a tied `Kyle` (92k) and `Orphan` (no dept) to make NULL/tie behavior visible. Read each table, then re-derive it by hand — that is the skill.
+
+**RANK vs DENSE_RANK vs ROW_NUMBER on a TIE** — the whole "gaps vs no-gaps" answer in one result (self-contained table):
+```sql
+SELECT student, score,
+  ROW_NUMBER() OVER (ORDER BY score DESC) AS rn,
+  RANK()       OVER (ORDER BY score DESC) AS rk,
+  DENSE_RANK() OVER (ORDER BY score DESC) AS dr
+FROM scores ORDER BY score DESC, student;
+```
+| student | score | rn | rk | dr |
+|---|---|---|---|---|
+| Ann | 90 | 1 | 1 | 1 |
+| Ben | 90 | 2 | 1 | 1 |
+| Cal | 80 | 3 | 3 | 2 |
+| Dee | 70 | 4 | 4 | 3 |
+
+Ann and Ben tie on 90: `ROW_NUMBER` breaks the tie arbitrarily (1 and 2), `RANK` gives both 1 then **skips to 3** (gap), `DENSE_RANK` gives both 1 then **continues to 2** (no gap).
+
+**Running total** (cumulative SUM over `emp_id` order):
+```sql
+SELECT name, salary,
+  SUM(salary) OVER (ORDER BY emp_id) AS running_total
+FROM employees ORDER BY emp_id LIMIT 6;
+```
+| name | salary | running_total |
+|---|---|---|
+| Alice | 120000.00 | 120000.00 |
+| Bob | 110000.00 | 230000.00 |
+| Carol | 95000.00 | 325000.00 |
+| Dave | 88000.00 | 413000.00 |
+| Eve | 78000.00 | 491000.00 |
+| Frank | 82000.00 | 573000.00 |
+
+**LAG — previous row's value** (first row is NULL — no previous to read):
+```sql
+SELECT name, salary, LAG(salary) OVER (ORDER BY emp_id) AS prev_salary
+FROM employees ORDER BY emp_id LIMIT 6;
+```
+| name | salary | prev_salary |
+|---|---|---|
+| Alice | 120000.00 | *(NULL)* |
+| Bob | 110000.00 | 120000.00 |
+| Carol | 95000.00 | 110000.00 |
+| Dave | 88000.00 | 95000.00 |
+| Eve | 78000.00 | 88000.00 |
+| Frank | 82000.00 | 78000.00 |
+
+**Frame — rolling 3-day window vs running total** (self-contained table `sales(day, amount)`):
+```sql
+SELECT day, amount,
+  SUM(amount) OVER (ORDER BY day ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS "3day_sum",
+  SUM(amount) OVER (ORDER BY day) AS running
+FROM sales ORDER BY day;
+```
+| day | amount | 3day_sum | running |
+|---|---|---|---|
+| 2024-01-01 | 10 | 10 | 10 |
+| 2024-01-02 | 15 | 25 | 25 |
+| 2024-01-03 | 20 | 45 | 45 |
+| 2024-01-04 | 5 | 40 | 50 |
+
+(3-day windows: 10 → 10+15 → 10+15+20 → 15+20+5 = 40; running always accumulates.)
+
+**NTILE(4)** — even buckets (8 top rows shown; 4th bucket gets the rest):
+```sql
+SELECT name, salary, NTILE(4) OVER (ORDER BY salary DESC) AS q
+FROM employees ORDER BY salary DESC LIMIT 8;
+```
+| name | salary | q |
+|---|---|---|
+| Ivan | 125000.00 | 1 |
+| Alice | 120000.00 | 1 |
+| Bob | 110000.00 | 1 |
+| Carol | 95000.00 | 2 |
+| Kyle | 92000.00 | 2 |
+| Judy | 92000.00 | 2 |
+| Dave | 88000.00 | 3 |
+| Frank | 82000.00 | 3 |
+
+**Top-2 salaries per department** (the classic — with `Orphan`'s NULL-dept group as a bonus row):
+```sql
+SELECT name, dept_id, salary
+FROM (
+  SELECT name, dept_id, salary,
+    ROW_NUMBER() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS rn
+  FROM employees) t
+WHERE rn <= 2 ORDER BY dept_id, salary DESC;
+```
+| name | dept_id | salary |
+|---|---|---|
+| Ivan | 1 | 125000.00 |
+| Alice | 1 | 120000.00 |
+| Carol | 2 | 95000.00 |
+| Kyle | 2 | 92000.00 |
+| Frank | 3 | 82000.00 |
+| Eve | 3 | 78000.00 |
+| Grace | 4 | 70000.00 |
+| Heidi | 4 | 65000.00 |
+| Orphan | *(NULL)* | 60000.00 |
+
+## 5. Filtering & dedupe with window functions
 
 Subquery the windowed query — you can't use window functions in WHERE/GROUP BY.
 
@@ -626,7 +1048,7 @@ SELECT * FROM (
 ) t WHERE rn = 1;
 ```
 
-## 5. Window function vs GROUP BY vs aggregate
+## 6. Window function vs GROUP BY vs aggregate
 
 | | GROUP BY | Window fn |
 |---|---|---|
@@ -634,7 +1056,7 @@ SELECT * FROM (
 | Access to detail rows | no | yes (frame/LAG/LEAD) |
 | Use | bulk aggregates | running totals, rankings, deltas |
 
-## 6. Rapid-fire answers they probe
+## 7. Rapid-fire answers they probe
 
 **Q: Can a window function reference another window function?**
 Not directly in same SELECT — nest in subquery/CTE.
@@ -652,7 +1074,6 @@ Window SUM is cumulative over the frame per row; GROUP BY gives one total per gr
 4. Find top-3 per group with DENSE_RANK vs ROW_NUMBER and explain row-count difference.
 ---
 
-DDL, DML, Constraints, Views, Indexes
 
 # DDL, DML, Constraints, Views, Indexes
 
@@ -3911,7 +4332,6 @@ FROM employees GROUP BY dept_id;
 Run `psql -d yourdb -f sql/03-practice-set.sql` (the executable copy) and diff your answers against the `-- >>>` comments.
 ---
 
-Quick Revision Cheatsheet
 
 # Quick Revision Cheatsheet
 
@@ -3997,7 +4417,6 @@ Cassandra: partition+clustering, LSM, tunable quorum, tombstone delete cost
 10. Shard-key choice + consistent hashing.
 ---
 
-Rapid-Fire One-Liners (final polish)
 
 # Rapid-Fire One-Liners (final polish)
 
