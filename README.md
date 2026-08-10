@@ -28,6 +28,7 @@ _Everything below is inline — one document, in study order, with the verified 
   - [SQL Edge Cases & Traps — the "gotcha" file](#sql-edge-cases-traps-the-gotcha-file)
   - [PostgreSQL Advanced SQL — LATERAL, ARRAY/String_AGG, JSONB, Full-Text Search](#postgresql-advanced-sql-lateral-arraystring_agg-jsonb-full-text-search)
   - [Stored Procedures, Functions, Triggers & PL/pgSQL](#stored-procedures-functions-triggers-plpgsql)
+  - [MERGE & Temporal Tables — Advanced DML](#merge-temporal-tables-advanced-dml)
 - **Chapter II · Relational Model**
 
   - [The Relational Model — Relations, Keys, Integrity](#the-relational-model-relations-keys-integrity)
@@ -61,6 +62,9 @@ _Everything below is inline — one document, in study order, with the verified 
   - [NoSQL Deep-Dive — MongoDB, Redis, Cassandra, DynamoDB](#nosql-deep-dive-mongodb-redis-cassandra-dynamodb)
   - [Replication & High Availability — streaming, logical, failover](#replication-high-availability-streaming-logical-failover)
   - [Vector Databases & RAG — the modern storage layer](#vector-databases-rag-the-modern-storage-layer)
+  - [Consensus Algorithms — Raft, Paxos, ZAB](#consensus-algorithms-raft-paxos-zab)
+  - [Graph Databases — Property Graphs & Cypher](#graph-databases-property-graphs-cypher)
+  - [Reconciliation Primitives — Merkle Trees & Bloom Filters](#reconciliation-primitives-merkle-trees-bloom-filters)
 - **Chapter VII · Practice & Revision**
 
   - [Top Database Interview Questions — Master Q&A Bank](#top-database-interview-questions-master-qa-bank)
@@ -75,6 +79,8 @@ _Everything below is inline — one document, in study order, with the verified 
 - **Chapter IX · OLAP & Warehousing**
 
   - [OLAP, Warehousing & Columnar Storage](#olap-warehousing-columnar-storage)
+  - [Slowly Changing Dimensions (SCD) — Type 1 to Hybrid](#slowly-changing-dimensions-scd-type-1-to-hybrid)
+  - [Warehouse Dimensions — Conformed, Junk, Degenerate + Fact Measures](#warehouse-dimensions-conformed-junk-degenerate-fact-measures)
 - **Chapter X · Database Security**
 
   - [Database Security — roles, privileges, SQL injection, backups](#database-security-roles-privileges-sql-injection-backups)
@@ -1318,6 +1324,57 @@ END $$;
 1. Write a `BEFORE INSERT` validation trigger that rejects tax < 0 and sets a default; test the rejection.
 2. Create a function that returns the second-highest salary per department and query it with `SELECT`.
 3. Convert a 10-row report query into a `RETURNS TABLE` function and call it inside a larger JOIN to show composability.
+
+---
+
+# MERGE & Temporal Tables — Advanced DML
+
+## 1. The `MERGE` statement (UPSERT done right)
+
+`MERGE` applies a matched-or-insert decision against a **source** (table/subquery/CTE) in one statement. PostgreSQL supports it since **PG 15**; MySQL only via the non-standard `INSERT ... ON DUPLICATE KEY UPDATE`; SQL Server/MariaDB have long had it.
+
+Verified on PostgreSQL 18:
+
+```sql
+CREATE TABLE target (id int PRIMARY KEY, name text, val int);
+CREATE TABLE src   (id int, name text, val int);
+INSERT INTO target VALUES (1,'a',10),(2,'b',20);
+INSERT INTO src VALUES (1,'a',11),(3,'c',30);
+
+MERGE INTO target t USING src s ON t.id = s.id
+  WHEN MATCHED THEN UPDATE SET val = s.val
+  WHEN NOT MATCHED THEN INSERT (id, name, val) VALUES (s.id, s.name, s.val);
+
+SELECT * FROM target ORDER BY id;   -- (1,a,11) (2,b,20) (3,c,30)
+```
+
+Rules worth knowing:
+- Each source row can match at most **one** target row (PK join) — a 1:N match raises an error.
+- You can add `WHEN MATCHED THEN DELETE`, conditions per clause (`WHEN MATCHED AND t.val < s.val`), and a final `WHEN NOT MATCHED BY SOURCE` (cleanup) in PG 17+.
+- Unlike `INSERT ... ON CONFLICT`, `MERGE` can also **delete** and handles multi-source overlap cleanly — but `ON CONFLICT` is still the fastest pure-upsert in PG.
+
+## 2. Temporal tables — application-time vs system-time
+
+SQL:2011 defines two timelines:
+- **Application time** — the business validity period you control (a `PERIOD FOR BOOKED`). You write it.
+- **System time** — the version the DB auto-records (`FOR SYSTEM_TIME`); `SYSTEM_VERSIONED` in MariaDB/SQL Server. You can't edit it.
+
+**Bitemporal** = both → full audit + business history; query with `FOR SYSTEM_TIME AS OF` and application `BETWEEN`.
+
+PostgreSQL 18 still has **no native temporal tables** — the interview answer is: implement the application-time pattern yourself (the SCD2 `valid_from/valid_to` design below does exactly that) or snapshot into separate audit tables with triggers. MariaDB and SQL Server give you `SYSTEM_VERSIONED`/`TEMPORAL HISTORY` out of the box.
+
+The evergreen as-of query pattern (works everywhere):
+
+```sql
+SELECT * FROM my_interval
+WHERE :as_of_date BETWEEN valid_from AND valid_to;
+```
+
+## 3. Interview wiring
+
+- "Upsert?" → PG: `ON CONFLICT` for speed, `MERGE` for multi-action logic; MySQL: `ON DUPLICATE KEY UPDATE` or `REPLACE`.
+- "Track history?" → SCD2 application-time columns; native system-time if the engine has it; triggers for audit.
+- "Point-in-time vs now?" → `valid_to = '9999-12-31'` = current snapshot; `BETWEEN as_of` = history.
 ---
 
 The Relational Model — Relations, Keys, Integrity
@@ -3460,6 +3517,139 @@ ES does lexical/FTS + **dense vector** (kNN) in recent versions — the honest a
 1. In Postgres with `pgvector`, build a 5-document docs table, embed (any model or dummy vectors), and show a `<=>` top-3 query with hybrid `tenant_id` filter.
 2. Walk the HNSW graph idea: why layers make search "skip long", and what recall@10 would measure.
 3. Design a RAG ingest/update pipeline (chunk → embed → index) with a re-evaluation loop; state the metric you'd put in front of reviewers.
+
+---
+
+# Consensus Algorithms — Raft, Paxos, ZAB
+
+When more than one node must agree on the **same ordered log**, two-step commit (2PC) needs a coordinator and blocks on it. Consensus gives you agreement **out of a crash**: a group of replicas, a majority quorum, and a log they all commit in the same order. It is how etcd, ZooKeeper, Spanner, and CockroachDB stay consistent.
+
+## 1. The replicated-log abstraction
+
+Every correct replica applies the same state-machine inputs in the same order → identical state. The problem reduces to: **replicas must commit the same log entries, in the same order**. A leader proposes entries; a majority must store them before commit.
+
+## 2. Raft (etcd, CockroachDB, Kafka KRaft)
+
+Three roles: **Leader, Follower, Candidate**. Timeline is one **term** at a time.
+
+- **Leader election** — leaders send heartbeats; a follower that hears nothing for a randomized timeout becomes Candidate, increments term, asks for votes; majority → leader. Random timeouts break ties.
+- **Log replication** — leader appends `(term, index, entry)` to followers; an entry is **committed only when a majority has it on disk**; committed entries apply to the state machine.
+- **Safety** — a Candidate that is missing committed entries cannot win (voting check: the candidate's log must be at least as up-to-date), and a leader **cannot commit an old-term entry without also committing one from its current term** (prevents the classic re-order bug). Both facts are the difference between "looks simple" and "actually correct".
+- **Persistence** — `log`, `current_term`, `voted_for` must survive crash; losing `voted_for` allows double-voting (the famous "single-vote" guarantee).
+
+## 3. Paxos (Chubby, Spanner)
+
+Single-decree Paxos: a proposer sends **Prepare(n)**, a quorum replies with a **Promise**; on majority, proposer sends **Accept(n,v)**; acceptors **Learn**. Two-phase, elegant, but famously hard to implement under failures (multi-Paxos adds an optimistic stable leader + leader leases so most rounds skip Prepare).
+
+Raft exists precisely because Paxos is correct but impractical to implement.
+
+## 4. ZAB (ZooKeeper, Kafka pre-KRaft)
+
+ZAB = ZooKeeper **Atomic Broadcast**: an epoch-based leader (survey → vote → activate) that then runs a **broadcast phase** (propose → ack → commit). Key nuance: ZAB orders **all** transactions, including configuration changes — seamless recovery after leader crash by replaying the log from the highest committed epoch.
+
+## 5. Quorums — the numbers that matter
+
+- Majority quorum size = `floor(N/2) + 1` (for N=5 → 3).
+- Linearizable reads: `W + R > N` (e.g. `N=3, W=2, R=2`); if `W + R <= N` you can read a stale value.
+- After a partition, the side holding a majority keeps serving — that is the CP trade-off.
+
+| Requirement | Raft | Paxos | ZAB |
+|---|---|---|---|
+| Leader | elected, heartbeats | proposer/leader | epoch-elected |
+| Ordering primitive | replicated log | value once | atomic broadcast |
+| Real users | etcd, Cockroach, KRaft | Spanner, Chubby | ZooKeeper, Kafka (legacy) |
+| Failure story | randomized-timeout election | Prepare/Promise rounds | epoch recovery replay |
+
+## 6. Interview wiring
+
+- "How does multi-node etcd/etcd-raft agree?" → majority-quorum replicated log, single leader.
+- "Raft vs 2PC?" → 2PC needs a live coordinator and blocks; Raft/safety works through failures with a majority; 2PC is fine inside a trusted cluster, consensus when nodes may crash/partition.
+- "Raft vs Paxos in one line?" → same guarantee; Raft is understandable and go-to, Paxos is the original (harder deployment).
+- "Read staleness?" → quorum arithmetic; why `R>majority` gives recent reads and R=1 gives stale-but-consistent.
+
+---
+
+# Graph Databases — Property Graphs & Cypher
+
+## 1. The model vs relational
+
+A **property graph**: nodes (entities) with labels/types and properties (key-value), edges (relationships) with types and their own properties. Every edge is an **index-free adjacency** — following a relationship is a pointer hop, not a join lookup.
+
+| Capability | Relational + recursive CTE | Graph (Neo4j) |
+|---|---|---|
+| Fixed-depth traversal | easy (JOINs) | easy (hop filters) |
+| Variable/unknown depth | recursive CTE, clumsy, cycle-guarded | native path walk |
+| Many-hop joins | N joins, planner pain | pattern walk, cost = path length |
+| Aggregation/set logic | excellent | clunky |
+| Sharding | mature | hard (traversals cross nodes) |
+| ACID rigor | standard | Neo4j ACID; most others eventually consistent |
+
+## 2. Cypher in 5 lines
+
+```cypher
+CREATE (alice:Person {name:'Alice'})-[r:KNOWS {since:2020}]->(bob:Person {name:'Bob'});
+MATCH (a:Person)-[:KNOWS]->(b:Person)
+RETURN a.name, b.name;
+MATCH (a:Person)-[:KNOWS*1..3]->(b:Person)   -- 1-to-3 hops
+RETURN DISTINCT b.name;
+-- shortest path
+MATCH p = shortestPath((:Person {name:'Alice'})-[*]-(:Person {name:'Zed'}))
+RETURN length(p);
+```
+
+The power: `*1..3` is *impossible* to express naturally in SQL — recursive CTEs get you there but with HAVING/cycle tricks that the planner can't optimize.
+
+## 3. When you should (and shouldn't)
+
+**Use it for**: fraud rings, social/friend-of-friend, recommendation paths, org charts, permission/provenance graphs, "shortest path between X and Y" questions, and any `WHERE hops BETWEEN 1 AND k`.
+
+**Don't force it for**: hot row-level OLTP (Postgres/MySQL win), warehousing/aggregations (SQL wins), or massive writes where graph sharding is unsolved.
+
+**Hybrid answer**: relational store as source of truth + a graph projection/index (Neo4j from a CDC or periodic load) for the traversal queries — the "polyglot persistence" interview answer.
+
+## 4. Interview wiring
+
+- "When graph beats SQL?" → unbounded-depth traversal with performance requirements; give the fraud/usecase.
+- "Traversal cost?" → in graph, hop cost is O(edges walked); in relational, each hop is a join (index seek + probe).
+- "Caveats?" → sharding, eventual consistency in most engines, no standard query like SQL (Cypher/Gremlin/SPARQL differ).
+
+---
+
+# Reconciliation Primitives — Merkle Trees & Bloom Filters
+
+Two tiny building blocks answer two big distributed-DB questions:
+1. "Is this key in the store?" → **Bloom filter** (could-be / definitely-not).
+2. "Which replicas differ, and where?" → **Merkle tree** (digest that localizes difference).
+
+## 1. Bloom filters — membership with zero false negatives
+
+A bit array + k hash functions. Insert: set the k bits. Look up: if any bit is 0 → **definitely absent** (no false negatives); if all k bits are 1 → **probably present** (false positive rate rises with fill factor).
+
+Real DB usage — "**skip the file, don't scan it**":
+- **Cassandra / Scylla**: each SSTable ships a bloom filter; a key lookup checks the filter *before* touching the sorted table — if the filter says no, skip the SSTable entirely.
+- **RocksDB**: same idea in LSM block lookup (see Chapter V LSM).
+- The trade is memory vs false-positive reads; tune proportionally to your error budget.
+
+## 2. Merkle trees — hash-consistency over replicas
+
+A Merkle tree: leaves hash the data; every internal node hashes its children; the root digest summarizes the whole tree. Because a single changed leaf changes **every ancestor** up to the root, comparing roots tells you "different", and walking the diverging branch tells you **exactly which leaf range** changed — O(log n) localization instead of re-scanning everything.
+
+Used in databases for reconciliation (anti-entropy):
+- **DynamoDB's real design**: each key range keeps a Merkle tree of hashes; on a suspected drift a node exchanges trees with a peer and resolves leaf-by-leaf (compare hashes → fetch the difference → repair). This is the *actual* "how DynamoDB detects divergence between replicas" answer.
+- **Cassandra's repair** (`nodetool repair`, sequential/hinted handoff) uses Merkle-range comparison to fetch only the divergent token ranges.
+- Same structure powers Git's content-addressed object model and content hash trees in blockchains.
+
+## 3. Distinction etiquette
+
+- **CRDT vs Merkle**: CRDTs converge automatically without sync; Merkle trees are a cheap way to *detect* where divergence happened so you can then repair/apply the delta.
+- **Hash only, not crypto**: DB Merkle digests are usually SHA-1/Murmur — they don't need to resist adversarial input, just detect change efficiently.
+
+## 4. Interview wiring
+
+- "How do DynamoDB replicas detect divergence?" → Merkle-tree exchange per key range; walk to the diverging leaf; repair delta.
+- "Why does a Cassandra read not scan every SSTable?" → per-SSTable bloom filter gates the read path.
+- "False positive vs false negative?" → bloom: FP possible, FN impossible — that property is why it's safe to **skip** on a "no".
+- "Cost of reconciliation?" → O(depth) to localize instead of O(data) full scan.
 ---
 
 Top Database Interview Questions — Master Q&A Bank
@@ -4541,6 +4731,107 @@ CREATE TABLE fact_sales_2024 PARTITION OF fact_sales
 1. Convert a report query (revenue by product-category × month) into star DDL with a defined grain.
 2. Write GROUPING SETS that produce: monthly, per-region, and grand total in a single query; verify subtotal rows with GROUPING().
 3. Justify columnar for a 10-billion-row timeseries scan vs row-store, citing compression and column-pruning.
+
+---
+
+# Slowly Changing Dimensions (SCD) — Type 1 to Hybrid
+
+Dimensions change: a customer moves cities, an employee's product line changes. The SCD question is *"what do you do when a dimension attribute changes, so historical facts still describe the correct version?"*
+
+## 1. The types (say them from memory)
+
+| Type | Behavior | History kept | Use when |
+|---|---|---|---|
+| 0 | attribute never changes (date of birth) | no change ever | true constants |
+| 1 | **overwrite** the attribute in place | no history | current value only; cheap, destructive |
+| 2 | **new row** per version + effective dating | full history (the classic) | any "what did it look like then?" question |
+| 3 | **previous/current** columns (original + maybe one prior) | limited | "current vs original" only |
+| 4 | separate **mini-dimension / history table** | full history off the main dim | hot dimension + rare changes; keeps main dim small |
+| 6 (Hybrid) | Type 1 + 2 + 3 (current flag + effective dates + prev columns) | full + easy current lookup | the pragmatic kitchen-sink answer |
+
+Type 2 is the interview default. Its cost: uniqueness is `(customer_id, valid_from)`, not just `customer_id` — and every fact join must resolve *which* version.
+
+## 2. The verified SCD2 pattern (PostgreSQL 18)
+
+```sql
+CREATE TABLE dim_customer (
+  customer_id int NOT NULL,
+  name text NOT NULL,
+  city text NOT NULL,
+  valid_from date NOT NULL,
+  valid_to   date NOT NULL DEFAULT '9999-12-31'::date,
+  PRIMARY KEY (customer_id, valid_from)
+);
+
+-- expire the open version, then insert the new one (Alice moves)
+UPDATE dim_customer SET valid_to = '2024-02-01'::date - 1
+WHERE customer_id = 1 AND valid_to = '9999-12-31';
+INSERT INTO dim_customer (customer_id, name, city, valid_from)
+VALUES (1, 'Alice', 'SFO', '2024-02-01');
+
+-- OUTPUT after the above (verified):
+-- (1, Alice, NYC, 2024-01-01, 2024-01-31)
+-- (1, Alice, SFO, 2024-02-01, 9999-12-31)
+
+-- current snapshot
+SELECT * FROM dim_customer WHERE valid_to = '9999-12-31';
+-- as-of a date
+SELECT * FROM dim_customer
+WHERE customer_id = 1 AND '2024-01-15'::date BETWEEN valid_from AND valid_to;
+-- join a fact to the version that was current when the fact happened
+SELECT f.sale_id, d.name, d.city, d.valid_from
+FROM sales_fact f
+JOIN dim_customer d ON d.customer_id = f.customer_id
+   AND f.sale_date BETWEEN d.valid_from AND d.valid_to;
+```
+
+Change detection on the ETL side: compare a **row hash** of the incoming attributes against the open version and only expire+insert when it differs — otherwise you create history rows for no-op loads.
+
+## 3. Interview wiring
+
+- "Track price/name over time?" → SCD2 (Type 2), effective dating, as-of join.
+- "Changed attribute part of the PK?" → yes for Type 2 — plan uniqueness around `(natural_key, valid_from)`.
+- "Performance?" → current-version filter (`valid_to = '9999-12-31'`) needs a partial index; large dimensions go Type 4 to keep the hot table small.
+- "Bitemporal?" → add a system/load timestamp alongside validity (see MERGE & Temporal tables).
+
+---
+
+# Warehouse Dimensions — Conformed, Junk, Degenerate + Fact Measures
+
+## 1. Conformed dimensions (the star-schema glue)
+
+A **conformed dimension** is shared and consistent across multiple fact tables (a `Date` dimension used by sales, inventory, and web facts). Interview line that wins: *"conformed dims are the only way two fact tables join cleanly — if they disagree, your cross-process analysis is silently wrong."* Build them at the *enterprise* grain, not per-mart.
+
+## 2. Junk dimensions
+
+Low-cardinality flags and codes (source tracking, priority, promotion flag) that have no natural dimension; put them in **one junk dimension** with a synthetic key and FK per fact row — it avoids dozens of tiny FK columns and keeps the fact table clean.
+
+## 3. Degenerate dimensions
+
+Attributes that live **only on the fact** and have no dimension table: `order_number`, `invoice_number`, `ticket_id`. Keep them as plain fact columns — a dimension table would add nothing (they're already unique per row, no attributes to join).
+
+## 4. Other dimension flavors worth naming
+
+- **Role-playing**: the same calendar dimension reused as `order_date_key`, `ship_date_key`, `due_date_key` — one physical table, many FKs.
+- **Mini/shrunken**: subset of attributes for a hot path (SCD Type 4 companion).
+- **Parent-child / recursive**: self-referencing hierarchy (employee → manager) — recursive CTEs handle it, and it's the relational vs graph boundary (see Graph Databases).
+
+## 5. Fact measures — what can you aggregate how?
+
+| Measure kind | Meaning | Aggregation rule |
+|---|---|---|
+| **Additive** | fully summable | SUM across all dimensions (revenue, quantity) |
+| **Semi-additive** | summable over some dims only | balance/on-hand snapshot: SUM over product, **not** over time (use latest or average) |
+| **Non-additive** | never summable | ratios/rates/temperature → AVG or weighted AVG at the right grain; store the *component* (num/den) to recompute |
+
+**Grain first**: define the exact fact-row granularity before columns (one row = one sale line item) — this is the #1 warehouse design interview rule.
+
+## 6. Interview wiring
+
+- "Two fact tables that won't line up?" → non-conformed dims; fix = enterprise conformed dimension.
+- "Order# with no attributes?" → degenerate dimension; keep as fact column.
+- "Balance can't be summed by month?" → semi-additive; correct agg is latest- or average-method.
+- "Dim too big / hot?" → Type 4 mini-dimension; junk dim for flags; parent-child via recursive/self-join.
 ---
 
 Database Security — roles, privileges, SQL injection, backups
