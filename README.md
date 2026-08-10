@@ -167,6 +167,8 @@ LIMIT / OFFSET ...
 8. LIMIT / OFFSET        → paginate
 ```
 
+<img src="diagrams/sql-execution-order.svg" alt="SQL logical execution order pipeline" width="300">
+
 **Implications that interviewers probe:**
 - You can't use a `SELECT` alias in `WHERE` (evaluated earlier) but you CAN in `ORDER BY` and `HAVING`.
 - `HAVING` can reference aggregate functions; `WHERE` cannot.
@@ -382,6 +384,8 @@ SELECT COUNT(*) AS c, SUM(salary) AS s FROM employees WHERE 1 = 0;
 # SQL Joins — The Complete Guide
 
 > One of the most-tested areas. Know each join's **set semantics**, its **diagram**, and the **NULL behavior**.
+
+<img src="diagrams/joins-venn.svg" alt="Venn diagrams for every join type" width="520">
 
 ## 1. The sample tables (used throughout)
 
@@ -2740,6 +2744,8 @@ COMMIT;
 
 Every concurrency-control question ultimately hangs off ACID. Know the four properties coldly and what breaks them.
 
+<img src="diagrams/transaction-states.svg" alt="Transaction states and state machine" width="520">
+
 ## 1. What is a transaction?
 
 A **transaction** is a logical unit of work — a sequence of operations (reads/writes) executed atomically w.r.t. the database. It's all-or-nothing.
@@ -2811,6 +2817,8 @@ Isolation levels trade these off (dedicated doc). The **serializable** level eli
 # Schedules & Serializability — The Core Theory
 
 The most-asked DBMS theory topic: **serializability**. Nail the precedence graph and you're set.
+
+<img src="diagrams/precedence-graph.svg" alt="Precedence graph for conflict serializability" width="440">
 
 ## 1. What is a schedule?
 
@@ -2920,6 +2928,8 @@ Enforces conflict-serializable schedules:
 
 **The statement to recite:** 2PL is a *sufficient* condition to guarantee conflict-serializability. (The lock order forces every pair of conflicting operations to follow one linearizable order → precedence graph acyclic.)
 
+<img src="diagrams/2pl-phases.svg" alt="Two-phase locking: growing and shrinking phases" width="500">
+
 ## 3. 2PL variants
 
 | Variant | Rule | Effect |
@@ -2945,6 +2955,8 @@ Handling strategies:
 - **Timeout:** abort a txn locked for > threshold. Simple, occasional false positives (MySQL `innodb_lock_wait_timeout`).
 
 Deadlock detection requires a cycle detector + a victim selection policy (abort txn that consumed least work / youngest).
+
+<img src="diagrams/deadlock-cycle.svg" alt="Deadlock cycle in a waits-for graph" width="440">
 
 ## 5. Timestamp Ordering (TO)
 
@@ -3361,6 +3373,8 @@ Most queries touch a small hot subset → index is tiny → hot path fast. Postg
 
 The tree that changed databases. Nail: why B+ over B, why high fan-out, and how it compares to LSM for write-heavy systems.
 
+<img src="diagrams/bplus-tree.svg" alt="B+ tree structure: internal nodes route, leaves chain" width="500">
+
 ## 1. B-tree vs B+ tree — the canonical differences
 
 | Property | B-tree | B+ tree |
@@ -3765,6 +3779,8 @@ The most-misquoted theorem in interviews. Core precision wins you the round.
 
 **CAP:** In a distributed system, when a **network partition** occurs, you must choose between **C (consistency)** and **A (availability)** — you cannot have both during the partition; **P (partition tolerance)** is not optional in real distributed systems.
 
+<img src="diagrams/cap-theorem.svg" alt="CAP theorem triangle" width="360">
+
 ```mermaid
 flowchart TD
     CAP{{"Pick two — but P is not optional"}}
@@ -3864,6 +3880,8 @@ flowchart LR
     Router --> S2["shard 2 (users 10000-19999)"]
     Router --> S3["shard 3 (users 20000+)"]
 ```
+
+<img src="diagrams/replication-sharding.svg" alt="Replication and sharding topologies" width="480">
 
 **The critical interview mantra: choose the shard key so your hottest queries are single-shard.**
 
@@ -6697,18 +6715,21 @@ Curated sources gathered during research (URLs verified accessible). Bookmark th
 
 # Diagram Index
 
-Editable Excalidraw files in `diagrams/` (open at [excalidraw.com](https://excalidraw.com)) — open the matching one while reading each chapter:
+Rendered SVGs are embedded inline at their chapters (above). Editable Excalidraw sources live in `diagrams/*.excalidraw` (open at [excalidraw.com](https://excalidraw.com)) — edit the source, re-export the SVG, done.
 
-| Diagram | Best with |
-|---|---|
-| `sql-execution-order` | Chapter I — SQL evaluation pipeline |
-| `joins-venn` | Chapter I — join set semantics |
-| `bplus-tree` / `2pl-phases` | Chapters IV–V — structure + locking |
-| `transaction-states` / `precedence-graph` | Chapter IV — serializability |
-| `deadlock-cycle` | Chapter IV — deadlock demo |
-| `cap-theorem` / `replication-sharding` | Chapter VI — distribution |
+| Diagram | Best with | Rendered |
+|---|---|---|
+| `sql-execution-order` | Chapter I — SQL evaluation pipeline | <img src="diagrams/sql-execution-order.svg" width="130"> |
+| `joins-venn` | Chapter I — join set semantics | <img src="diagrams/joins-venn.svg" width="180"> |
+| `transaction-states` | Chapter IV — ACID states | <img src="diagrams/transaction-states.svg" width="180"> |
+| `precedence-graph` | Chapter IV — serializability | <img src="diagrams/precedence-graph.svg" width="150"> |
+| `2pl-phases` | Chapter IV — locking | <img src="diagrams/2pl-phases.svg" width="150"> |
+| `deadlock-cycle` | Chapter IV — deadlock demo | <img src="diagrams/deadlock-cycle.svg" width="150"> |
+| `bplus-tree` | Chapter V — B+ tree structure | <img src="diagrams/bplus-tree.svg" width="150"> |
+| `cap-theorem` | Chapter VI — distribution | <img src="diagrams/cap-theorem.svg" width="150"> |
+| `replication-sharding` | Chapter VI — distribution | <img src="diagrams/replication-sharding.svg" width="160"> |
 
-Mermaid diagrams are embedded inline throughout for native GitHub rendering.
+Mermaid diagrams are embedded inline throughout, and every Excalidraw diagram now renders inline as SVG — everything visible in the README, nothing requires leaving the page.
 
 ## License
 
